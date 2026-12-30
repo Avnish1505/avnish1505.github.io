@@ -14,5 +14,5 @@ export const site = {
   city: 'Lucknow, India',
   graduation: 'May 2027',
   // Bump this whenever content changes. Shown in the footer.
-  updated: '2026-12-30',
+  updated: '2027-01-01',
 } as const;
