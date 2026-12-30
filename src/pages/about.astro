@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import ContactLinks from '../components/ContactLinks.astro';
 import { site } from '../site.config';
-import { earlier } from '../data/content';
+import { earlier, notes } from '../data/content';
 ---
 <Base title="About" description="Avnish Singh, final-year computer science student at Babu Banarasi Das University, Lucknow. Looking for AI/ML engineering internships and entry-level roles.">
   <p class="page-note hand">Lucknow, graduating May 2027.</p>
@@ -24,13 +24,16 @@ import { earlier } from '../data/content';
 
   <h2>What I'm looking for</h2>
   <p>
-    ML engineering work where models have to survive contact with production. Internships and entry-level roles, in India,
+    Engineering work on AI systems where someone has to prove the output is right: evaluation, applied ML, or the systems around a model. Internships and entry-level roles, in India,
     remote, Japan, Europe, the US or Canada. I'm eligible to work in India and open to relocation.
   </p>
   <ContactLinks />
 
   <h2>Education</h2>
   <p>B.Tech, Computer Science and Engineering, {site.school}, Lucknow. 2023 to 2027, CGPA 7.39 out of 10.</p>
+
+  <h2>Study notes</h2>
+  <p><a href={notes.href}>{notes.title}</a>. {notes.summary}</p>
 
   <h2>Outside work</h2>
   <p>

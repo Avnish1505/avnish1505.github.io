@@ -7,3 +7,6 @@ dist/
 
 .sf/
 .sfdx/
+
+# copied from node_modules by src/integrations/pyodide.mjs
+public/pyodide/

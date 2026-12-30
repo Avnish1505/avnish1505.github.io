@@ -21,6 +21,7 @@ const image = new URL(ogImage, origin).href;
 const path = Astro.url.pathname;
 const nav = [
   { href: '/#work', label: 'Work', match: '/work' },
+  { href: '/try/', label: 'Demo', match: '/try', wide: true },
   { href: '/research/', label: 'Research', match: '/research' },
   { href: '/writing/', label: 'Writing', match: '/writing' },
   { href: '/about/', label: 'About', match: '/about' },
@@ -72,7 +73,7 @@ const updated = new Date(site.updated + 'T00:00:00Z').toLocaleDateString('en-GB'
         <a class="brand" href="/">Avnish<span class="brand-long"> Singh</span></a>
         <nav class="site-nav" aria-label="Main">
           {nav.map((item) => (
-            <a href={item.href} aria-current={path.startsWith(item.match) ? 'page' : undefined}>{item.label}</a>
+            <a href={item.href} class:list={{ wide: item.wide }} aria-current={path.startsWith(item.match) ? 'page' : undefined}>{item.label}</a>
           ))}
         </nav>
         <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch between dark and light">

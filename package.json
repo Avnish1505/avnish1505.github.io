@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check:claims": "node scripts/check-claims.mjs",
+    "check:links": "node scripts/check-links.mjs",
     "build:ci": "npm run check:claims && astro build"
   },
   "dependencies": {
@@ -16,6 +17,7 @@
     "@fontsource-variable/literata": "^5.3.0",
     "@fontsource/caveat": "^5.3.0",
     "astro": "^7.3.2",
+    "pyodide": "^314.0.8",
     "sharp": "^0.35.4"
   },
   "engines": {

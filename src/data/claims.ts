@@ -28,6 +28,8 @@ export const commits = {
   agentgrade: '03ea9101e42ae8be3d0632258c366a403d80ee77',
   // Pinned on 1 Oct 2026: Cancer Fusion v2 results merged.
   cancerFusionV2: '28ab3a931b67a927352a47e9fc21cf0f9a39dc0d',
+  // Pinned on 30 Dec 2026.
+  cinemind: '853ebcf4c2a0e4ece9ad2bee0fb3669f54907243',
 } as const;
 
 type LineSource = { kind: 'line'; repo: string; sha: string; path: string; line: number; match: string };
@@ -57,6 +59,8 @@ const AES = (path: string, n: number, match: string) => line('aegisops-ai', comm
 const CFC = (n: number, match: string) => line('cancer-fusion-ai', commits.cancerFusionCal, 'README.md', n, match);
 const CF2 = (n: number, match: string) => line('cancer-fusion-ai', commits.cancerFusionV2, 'README.md', n, match);
 const AG = (n: number, match: string) => line('agentgrade', commits.agentgrade, 'README.md', n, match);
+
+const CM = (n: number, match: string) => line('cinemind-ai', commits.cinemind, 'README.md', n, match);
 
 const CF_DERIVED = (derivation: string, split: 'val' | 'test'): DerivedSource => ({
   kind: 'derived',
@@ -159,6 +163,28 @@ export const claims = {
   'ag.sessions': { value: '93', label: 'test sessions run against the agent (23 in Phase 3, 70 in Phase 5)', source: AG(40, 'across 93 total test sessions') },
   'ag.gateCalls': { value: 'zero times', label: 'times the deterministic return-window check ran', source: AG(41, 'was invoked zero times') },
   'ag.p95': { value: '6349.2 ms', label: 'p95 round trip per case, session open to close', source: AG(37, '6349.2 ms (p50: 4900.3 ms)') },
+
+  // ── CineMind AI ──────────────────────────────────────────────────────────
+  'cm.retracted': { value: '0.1844', label: 'retracted Recall@10 on the synthetic fixture (point-in-time leak)', source: CM(304, '0.1844 was above the oracle (0.1610') },
+  'cm.oracle': { value: '0.1610', label: 'Recall@10 of an oracle that knows the true tastes, same filtered metric', source: CM(304, '0.1844 was above the oracle (0.1610') },
+  'cm.asof': { value: '0.1384', label: 'the same model re-evaluated with features from history only', source: CM(308, 'dropped 0.1844 to 0.1384') },
+  'cm.users': { value: '6,038', label: 'held-out MovieLens-1M users, all scored', source: CM(34, 'Metrics cover **all 6,038 held-out users**') },
+  'cm.pop': { value: '0.0262', label: 'Recall@10, global popularity', source: CM(40, '| 0.0262 | 0.1098 |') },
+  'cm.knn': { value: '0.0371', label: 'Recall@10, item-item kNN (the bar to beat)', source: CM(41, '| **0.0371** | **0.1514** |') },
+  'cm.content': { value: '0.0364', label: 'Recall@10, two-tower with content features only (single run)', source: CM(42, '| 0.0364 | 0.1431 |') },
+  'cm.model': { value: '0.0482–0.0515', label: 'Recall@10, current two-tower model, range over 3 seeds', source: CM(44, '**0.0482–0.0515**') },
+  'cm.knn.r50': { value: '0.1514', label: 'Recall@50, item-item kNN', source: CM(41, '| **0.0371** | **0.1514** |') },
+  'cm.model.r50': { value: '0.1736–0.1767', label: 'Recall@50, current two-tower model, range over 3 seeds', source: CM(44, '**0.1736–0.1767**') },
+  'cm.model.rho': { value: '+0.9478 to +0.9500', label: 'Spearman(log popularity, mean score), current model', source: CM(44, '**+0.9478 to +0.9500**') },
+  'cm.knn.rho': { value: '+0.8011', label: 'Spearman(log popularity, mean score), item-item kNN', source: CM(41, '**+0.8011**') },
+  'cm.genre': { value: '24%', label: 'of the catalogue shared one identical genre vector', source: CM(56, '24% of the catalog collapsed onto one of') },
+  'cm.collapse': { value: '116 of 2,000', label: "items that appeared in anyone's top 10 after the logQ correction", source: CM(310, 'only 116 of 2,000 items appeared') },
+  'cm.fix.model': { value: '0.1086', label: 'Recall@10, corrected model on the synthetic fixture, all users', source: CM(289, '| 0.1086 | 0.0275') },
+  'cm.fix.pop': { value: '0.1096', label: 'Recall@10, popularity on the synthetic fixture, all users', source: CM(287, '| 0.1096 | 0.0050') },
+  'cm.fix.oracle': { value: '0.1198', label: 'Recall@10, oracle on the synthetic fixture, all users', source: CM(288, '| 0.1198 | 0.0130') },
+  'cm.cold.n': { value: '288', label: 'users in the cold-start check', source: CM(60, 'evaluated the 288 users') },
+  'cm.cold.need': { value: '1,000–1,500', label: 'cold-item users a properly powered check would need', source: CM(63, 'about 1,000–1,500 cold-item') },
+  'cm.tests': { value: '34', label: 'tests in the suite', source: CM(198, '`tests/` holds 34 tests') },
 
   // ── Cancer Fusion AI ─────────────────────────────────────────────────────
   'cf.valMacroF1': { value: '0.726', label: 'best validation macro-F1 (checkpoint selection set)', source: CF(170, 'Best validation macro-F1 | **0.726**') },

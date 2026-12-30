@@ -1,0 +1,111 @@
+---
+import Claim from './Claim.astro';
+import { claims, type ClaimId } from '../data/claims';
+
+const v = (id: ClaimId) => Number(claims[id].value);
+const MAX = 0.2;
+const pct = (x: number) => `${(x / MAX) * 100}%`;
+const rows: { name: string; note: string; id: ClaimId; cls: string }[] = [
+  { name: 'What I first reported', note: 'retracted', id: 'cm.retracted', cls: 'bad' },
+  { name: 'Same model, history only', note: 'the leak removed at test time', id: 'cm.asof', cls: 'ok' },
+];
+---
+<figure class="fig leak">
+  <p class="fig-title">A score nothing honest can reach</p>
+  <div class="rows">
+    {rows.map((r) => (
+      <div class:list={['row', r.cls]}>
+        <span class="lbl">{r.name}<span class="note">{r.note}</span></span>
+        <span class="track" aria-hidden="true">
+          <span class="bar" style={`width:${pct(v(r.id))}`}></span>
+          <span class="limit" style={`left:${pct(v('cm.oracle'))}`}></span>
+        </span>
+        <span class="val"><Claim id={r.id} /></span>
+      </div>
+    ))}
+    <div class="row key" aria-hidden="true">
+      <span class="lbl"></span>
+      <span class="track"><span class="limit-note hand" style={`right:calc(100% - ${pct(v('cm.oracle'))})`}>the oracle's score</span></span>
+      <span class="val"></span>
+    </div>
+  </div>
+  <figcaption>
+    Recall@10 on a synthetic dataset. The oracle knows every user's true taste and scores <Claim id="cm.oracle" />, so a model
+    above that line has seen the answer.
+  </figcaption>
+</figure>
+
+<style>
+  .rows {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(8.5rem, 13rem) 1fr 3.8rem;
+    align-items: center;
+    gap: 0.9rem;
+    font-size: 0.9rem;
+    line-height: 1.25;
+  }
+  .lbl {
+    display: flex;
+    flex-direction: column;
+  }
+  .note {
+    color: var(--text-faint);
+    font-size: 0.78rem;
+  }
+  .track {
+    position: relative;
+    height: 1.9rem;
+  }
+  .bar {
+    position: absolute;
+    inset: 0.45rem auto 0.45rem 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .bad .bar {
+    background: var(--no-bg);
+    border: 1.5px solid var(--rose);
+    border-left: 0;
+  }
+  .ok .bar {
+    background: var(--ok-bg);
+    border: 1.5px solid var(--mint);
+    border-left: 0;
+  }
+  .limit {
+    position: absolute;
+    top: -0.3rem;
+    bottom: -0.3rem;
+    width: 2px;
+    background: var(--yellow);
+  }
+  .key .track {
+    height: 1.2rem;
+  }
+  .limit-note {
+    position: absolute;
+    top: 0;
+    font-size: 1.15rem;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--yellow);
+  }
+  .val {
+    text-align: right;
+  }
+  @media (max-width: 34rem) {
+    .row {
+      grid-template-columns: 1fr 3.6rem;
+      gap: 0.1rem 0.75rem;
+    }
+    .lbl {
+      grid-column: 1 / -1;
+    }
+    .key .lbl {
+      display: none;
+    }
+  }
+</style>

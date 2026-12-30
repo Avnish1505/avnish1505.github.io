@@ -1,8 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
-import { posts } from '../data/content';
+import { posts, notes } from '../data/content';
 ---
-<Base title="Writing" description="Engineering write-ups on OmitBench and AegisOps AI, including the results that went against me.">
+<Base title="Writing" description="Engineering write-ups on Cancer Fusion AI, OmitBench and AegisOps AI, including the results that went against me.">
   <p class="page-note hand">Long write-ups, results that went against me included.</p>
   <h1 class="page-title">Writing</h1>
   <ul class="posts">
@@ -13,6 +13,11 @@ import { posts } from '../data/content';
         <p>{post.summary}</p>
       </li>
     ))}
+    <li>
+      <h2><a href={notes.href}>{notes.title}</a></h2>
+      <p class="date">Study notes, December 2026</p>
+      <p>{notes.summary}</p>
+    </li>
   </ul>
 </Base>
 

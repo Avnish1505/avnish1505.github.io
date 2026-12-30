@@ -16,7 +16,14 @@ static content, and formulas are plain MathML.
 Every highlighted number is defined once, in `src/data/claims.ts`, together with where it came from: a line in a file at a pinned commit, a commit, or a script that recomputes it from committed artifacts.
 
 - `npm run check:claims` downloads each cited file at its pinned commit and fails if the number is not on the cited line.
-- CI runs that check before every build, then checks every link with lychee. It also runs every Monday, so dead links show up even when nothing was pushed.
+- The deploy workflow runs that check before every build, so a wrong number stops the deploy.
+- `.github/workflows/check.yml` runs the check, the build and a link check on every pull request and every Monday, so dead links show up even when nothing was pushed.
+
+## The live demo
+
+`/try/` runs the OmitBench detector in the browser. The Python files in `src/vendor/omitbench/` are copied unchanged from
+that repo at the commit in `src/data/vendored.ts`, and `check:claims` compares them with GitHub byte for byte. Python itself
+is [Pyodide](https://github.com/pyodide/pyodide) (MPL-2.0), copied from `node_modules` at build time and served from this site.
 
 If a project changes, update the value, the line and the sha together, then run the check.
 
@@ -27,6 +34,7 @@ npm install
 npm run dev            # http://localhost:4321
 npm run check:claims   # needs Node 22.18 or newer
 npm run build          # output in dist/
+npm run check:links    # every link in dist/, after a build
 ```
 
 ## Where things live
@@ -36,6 +44,7 @@ npm run build          # output in dist/
 | Name, headline, meta description, links, "last updated" date | `src/site.config.ts` |
 | Homepage bio and project summaries | `src/pages/index.astro` |
 | Case studies | `src/pages/work/*.astro` |
+| Cases in the live demo | `src/data/demo.ts` |
 | Papers, posts, earlier projects | `src/data/content.ts` |
 | Any number | `src/data/claims.ts`, then `npm run check:claims` |
 | Photo | `src/assets/avnish.jpg` (square) |

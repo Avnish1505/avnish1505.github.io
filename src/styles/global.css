@@ -647,6 +647,25 @@ table {
   }
 }
 
+@media (max-width: 40rem) {
+  /* Five links don't fit a phone. The demo has its own button on the home page. */
+  .site-nav .wide {
+    display: none;
+  }
+}
+
+@media (max-width: 23rem) {
+  .site-nav {
+    font-size: 0.8rem;
+  }
+  .site-nav a {
+    padding: 6px 4px;
+  }
+  .topbar-inner {
+    gap: 2px;
+  }
+}
+
 @media (max-width: 26rem) {
   .brand-long {
     display: none;
