@@ -16,7 +16,7 @@ interface Props {
 }
 
 const { title, description = site.description, ogImage = '/og/default.png', jsonLd, noindex = false } = Astro.props;
-const pageTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.headline}`;
+const pageTitle = title ? `${title} | ${site.name}` : site.ogTitle;
 const origin = Astro.site ?? new URL('http://localhost:4321');
 const canonical = new URL(Astro.url.pathname, origin).href;
 const image = new URL(ogImage, origin).href;

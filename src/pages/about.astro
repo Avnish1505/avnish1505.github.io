@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Claim from '../components/Claim.astro';
 import ContactLinks from '../components/ContactLinks.astro';
 import { site } from '../site.config';
 import { earlier, notes } from '../data/content';
@@ -29,11 +30,34 @@ import { earlier, notes } from '../data/content';
   </p>
   <ContactLinks />
 
+  <h2 id="log">Lab log</h2>
+  <ol class="log">
+    <li>
+      <span class="when hand">Dec 2026</span>
+      <p><a href={notes.href}>{notes.title}</a>: my study notes on ML, transformers, RAG and agents, republished as a site with a quiz for every day.</p>
+    </li>
+    <li>
+      <span class="when hand">Oct 2026</span>
+      <p><a href="/work/cinemind/">CineMind</a> went public, with a fix log that keeps every retracted result.</p>
+    </li>
+    <li>
+      <span class="when hand">Sep 2026</span>
+      <p>
+        <a href="/work/omitbench/#b7">Tested a vendor's calibration claim</a> on OmitBench. The model ranked omissions well and its
+        probabilities were off: calibration error <Claim id="ob.b7.ece" /> against a bar of <Claim id="ob.b7.eceBar" /> set before the run.
+      </p>
+    </li>
+    <li>
+      <span class="when hand">Sep 2026</span>
+      <p>
+        <a href="https://github.com/Avnish1505/agentgrade">AgentGrade</a>, a Salesforce Agentforce agent with an outside test harness. In
+        <Claim id="ag.sessions" /> test sessions its return-window check ran <Claim id="ag.gateCalls" />: the script validates and never executes.
+      </p>
+    </li>
+  </ol>
+
   <h2>Education</h2>
   <p>B.Tech, Computer Science and Engineering, {site.school}, Lucknow. 2023 to 2027, CGPA 7.39 out of 10.</p>
-
-  <h2>Study notes</h2>
-  <p><a href={notes.href}>{notes.title}</a>. {notes.summary}</p>
 
   <h2>Outside work</h2>
   <p>
@@ -50,6 +74,32 @@ import { earlier, notes } from '../data/content';
 </Base>
 
 <style>
+  .log {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+  }
+  .log li {
+    display: grid;
+    grid-template-columns: 5.6rem 1fr;
+    gap: 0.2rem 1rem;
+  }
+  .when {
+    font-size: 1.3rem;
+    color: var(--yellow);
+    padding-top: 0.15rem;
+    white-space: nowrap;
+  }
+  .log p {
+    margin: 0;
+  }
+  @media (max-width: 40rem) {
+    .log li {
+      grid-template-columns: 1fr;
+    }
+  }
   .page-note {
     font-size: 1.6rem;
     color: var(--yellow);

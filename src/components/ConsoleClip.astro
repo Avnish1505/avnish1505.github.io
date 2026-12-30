@@ -1,0 +1,58 @@
+---
+// A cut of docs/media/aegisops-console.gif from the AegisOps repository.
+---
+<figure class="clip">
+  <video
+    controls
+    muted
+    playsinline
+    preload="none"
+    width="800"
+    height="500"
+    poster="/media/aegisops-console.webp"
+    aria-label="Screen recording of the AegisOps console: the incident map, a report being entered, the plan, a second person approving it, and the audit trail"
+  >
+    <source src="/media/aegisops-console.webm" type="video/webm" />
+    <source src="/media/aegisops-console.mp4" type="video/mp4" />
+  </video>
+  <figcaption>
+    The real console, cut from a longer recording: map, report, plan, approval by a second person, audit trail. The exercise is
+    fictional. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+  </figcaption>
+</figure>
+
+<style>
+  .clip {
+    margin: 0;
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    background: #1c2127;
+  }
+  figcaption {
+    margin-top: 0.7rem;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: var(--text-dim);
+  }
+</style>
+
+<script>
+  // Play once when it scrolls into view, unless the reader has asked for less motion or less data.
+  const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (!saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        seen.unobserve(e.target);
+        (e.target as HTMLVideoElement).play().catch(() => {});
+      }
+    }, { threshold: 0.6 });
+    document.querySelectorAll('.clip video').forEach((v) => seen.observe(v));
+  }
+</script>

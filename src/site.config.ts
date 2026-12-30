@@ -2,7 +2,7 @@
 export const site = {
   name: 'Avnish Singh',
   headline:
-    'I build benchmarks and deterministic checks that catch silent failures in AI systems.',
+    "I catch AI when it's quietly wrong.",
   // ≤155 characters, used for <meta name="description">
   description:
     'Final-year CS student building benchmarks and checks that catch silent failures in AI systems. Seeking AI/ML internships and entry-level roles.',

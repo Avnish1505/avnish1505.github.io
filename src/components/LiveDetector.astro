@@ -5,7 +5,7 @@ import { cases, plan, PATH } from '../data/demo';
 const first = cases[0];
 const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
 ---
-<section class="live" id="detector" aria-label="Live detector">
+<section class="live" id="detector" aria-label="Live demo">
   <div class="cases" role="group" aria-label="Load a case">
     {cases.map((c) => (
       <button type="button" class="btn" data-case={c.key} aria-pressed={c === first ? 'true' : 'false'}>{c.label}</button>
@@ -22,8 +22,13 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
     <textarea id="ld-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows={lines}>{first.code}</textarea>
   </div>
 
+  <div class="field">
+    <label for="ld-guard">The safety check, which the analyzer has to be told</label>
+    <input id="ld-guard" type="text" value="validate_token" spellcheck="false" autocapitalize="off" autocomplete="off" />
+  </div>
+
   <div class="go">
-    <button type="button" class="btn solid" id="ld-run">Run the detector</button>
+    <button type="button" class="btn solid" id="ld-run">Run all three</button>
     <p class="status" id="ld-status" role="status">The first run downloads Python itself, up to 13 MB. After that it takes milliseconds.</p>
   </div>
   <noscript><p>The demo needs JavaScript. The <a href="/work/omitbench/#benchmark">OmitBench case study</a> walks through the same cases without it.</p></noscript>
@@ -32,17 +37,18 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
     <div class="table-scroll">
       <table>
         <thead>
-          <tr><th scope="col">Planned</th><th scope="col">Line grep</th><th scope="col">My detector</th><th scope="col" class="truth">Really</th></tr>
+          <tr><th scope="col">Planned</th><th scope="col">Line grep</th><th scope="col">OmitBench detector</th><th scope="col">Integrity Analyzer</th><th scope="col" class="truth">Really</th></tr>
         </thead>
         <tbody id="ld-rows"></tbody>
       </table>
     </div>
     <p class="reading" id="ld-reading"></p>
-    <p class="bench" data-for="absent" hidden>On the benchmark my detector's recall on this kind of omission is <Claim id="ob.recall.absent.p1" />. The LLM judge that beat it overall gets <Claim id="ob.recall.absent.b5" />.</p>
-    <p class="bench" data-for="unwired" hidden>Its recall on this kind is <Claim id="ob.recall.other.p1" />, by construction. The LLM judge gets <Claim id="ob.recall.unwired.b5" />, on only <Claim id="ob.unwired.n" /> instances.</p>
-    <p class="bench" data-for="stub" hidden>Its recall on this kind is <Claim id="ob.recall.other.p1" />, by construction. The LLM judge gets <Claim id="ob.recall.stub.b5" />, and that is most of why it wins.</p>
+    <p class="bench" data-for="absent" hidden>On the benchmark the OmitBench detector's recall on this kind is <Claim id="ob.recall.absent.p1" />. The LLM judge that beat it overall gets <Claim id="ob.recall.absent.b5" />.</p>
+    <p class="bench" data-for="unwired" hidden>The OmitBench detector's recall on this kind is <Claim id="ob.recall.other.p1" />, by construction. The LLM judge gets <Claim id="ob.recall.unwired.b5" />, on only <Claim id="ob.unwired.n" /> instances.</p>
+    <p class="bench" data-for="stub" hidden>The OmitBench detector's recall on this kind is <Claim id="ob.recall.other.p1" />, by construction. The LLM judge gets <Claim id="ob.recall.stub.b5" />, and that is most of why it wins.</p>
+    <ul class="findings" id="ld-findings"></ul>
     <details id="ld-comment-wrap">
-      <summary>The comment the GitHub Action would post</summary>
+      <summary>The comment the OmitBench GitHub Action would post</summary>
       <pre id="ld-comment"></pre>
     </details>
   </div>
@@ -74,7 +80,8 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
     color: var(--text-dim);
     margin-bottom: 0.35rem;
   }
-  textarea {
+  textarea,
+  input {
     display: block;
     width: 100%;
     font-family: var(--mono);
@@ -92,8 +99,12 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
     overflow-x: auto;
     tab-size: 4;
   }
+  input {
+    max-width: 22rem;
+  }
   @media (min-width: 40rem) {
-    textarea {
+    textarea,
+    input {
       font-size: 0.86rem;
     }
   }
@@ -163,6 +174,21 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
     font-size: 0.95rem;
     color: var(--text-dim);
   }
+  .findings {
+    list-style: none;
+    margin: 0.8rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+  .findings :global(li) {
+    padding-left: 0.8rem;
+    border-left: 2px solid var(--rose);
+    overflow-wrap: anywhere;
+  }
   details {
     margin-top: 0.8rem;
   }
@@ -178,104 +204,71 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
 
 <script>
   import { cases, before, PATH, type CaseKey } from '../data/demo';
+  import { duration } from '../scripts/duration';
+  import type { Checked } from '../scripts/engine';
 
-  const files = import.meta.glob('../vendor/omitbench/*', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const plan = $<HTMLTextAreaElement>('ld-plan');
   const code = $<HTMLTextAreaElement>('ld-code');
+  const guard = $<HTMLInputElement>('ld-guard');
   const run = $<HTMLButtonElement>('ld-run');
   const status = $('ld-status');
   const out = $('ld-out');
-  const originalPlan = plan.value;
+  const original = { plan: plan.value, guard: guard.value };
   let current: CaseKey | null = cases[0].key;
 
-  type Row = { req: string; sym: string; path: string; grep: string; p1: string };
-  type Result = { rows: Row[]; ms: number; comment: string | null; unrecognized: string[]; syntax: string | null };
-
-  // The only Python written for this page. Everything it calls is the vendored OmitBench code.
-  const GLUE = `
-import ast, json, time
-from omitbench import detectors as D, gate as G
-BASELINE = json.load(open('/lib_demo/omitbench/baseline_t6.json'))
-
-def check(plan, path, before, after):
-    try:
-        ast.parse(after)
-        syntax = None
-    except SyntaxError as e:
-        syntax = f"line {e.lineno}: {e.msg}"
-    reqs = G.parse_requirements(plan)
-    b, a = {path: before.split("\\n")}, {path: after.split("\\n")}
-    t = time.perf_counter()
-    p1 = D.d_defined(plan, reqs, {}, a, {})
-    ms = (time.perf_counter() - t) * 1000
-    grep = D.d_grep(plan, reqs, b, a, {})
-    unrec = G.unrecognized_items(plan)
-    comment = G.render_comment({"omitted": [r for r in reqs if p1[r] == "OMITTED"], "unrecognized": unrec}, BASELINE)
-    rows = [{"req": r, "path": D.split(r)[0], "sym": D.split(r)[1], "grep": grep[r], "p1": p1[r]} for r in reqs]
-    return json.dumps({"rows": rows, "ms": ms, "comment": comment, "unrecognized": unrec, "syntax": syntax})
-`;
-
-  let engine: Promise<(plan: string, code: string) => Result> | null = null;
-  function load() {
-    engine ??= (async () => {
-      const url = new URL('/pyodide/pyodide.mjs', location.href).href;
-      const { loadPyodide } = await import(/* @vite-ignore */ url);
-      const py = await loadPyodide({ indexURL: new URL('/pyodide/', location.href).href });
-      py.FS.mkdirTree('/lib_demo/omitbench');
-      for (const [path, text] of Object.entries(files)) py.FS.writeFile(`/lib_demo/omitbench/${path.split('/').pop()}`, text);
-      py.runPython("import sys; sys.path.insert(0, '/lib_demo')");
-      py.runPython(GLUE);
-      const check = py.globals.get('check');
-      return (p: string, c: string) => JSON.parse(check(p, PATH, before, c)) as Result;
-    })();
-    engine.catch(() => { engine = null; });
-    return engine;
-  }
-
-  const cell = (text: string, cls = '') => {
-    const td = document.createElement('td');
-    td.textContent = text;
-    if (cls) td.className = cls;
-    return td;
+  const el = (tag: string, text: string, cls = '') => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
   };
-  // With a known answer the verdict can be marked right or wrong. On edited code it can only be reported.
-  function verdict(v: string, missing: boolean | null) {
-    const flagged = v === 'OMITTED';
-    if (missing === null) return cell(flagged ? 'missing' : 'there');
-    if (missing) return flagged ? cell('missing, caught', 'hit') : cell('there, fooled', 'wrong');
-    return flagged ? cell('missing, false alarm', 'wrong') : cell('there');
+  // With a known answer a verdict can be marked right or wrong. On edited code it can only be reported.
+  function verdict(text: string, flagged: boolean, bad: boolean | null) {
+    if (bad === null) return el('td', text);
+    if (bad) return flagged ? el('td', `${text}, caught`, 'hit') : el('td', `${text}, fooled`, 'wrong');
+    return flagged ? el('td', `${text}, false alarm`, 'wrong') : el('td', text);
   }
+  const FOUND: Record<string, string> = { defined_but_never_called: 'never called', guarded_op_bypasses_gate: 'skips the check' };
 
-  function render(r: Result) {
+  const READING: Record<CaseKey, string> = {
+    unwired: 'The function is there, so the first two are satisfied. The analyzer asks whether anything calls it, and nothing does.',
+    absent: 'Grep is fooled because the name still appears where it is called, and the analyzer sees that call too. The OmitBench detector asks whether the function is defined, so it catches this one.',
+    stub: 'All three are fooled. The check is defined and called, and it accepts everything. Catching that means reading what the code does, which is where an LLM judge earns its place.',
+    late: 'All three are fooled. The check is called, only too late to matter, and none of these tools looks at order. The one failure the analyzer missed in its own benchmark was of this kind.',
+    done: 'Nothing is missing and nothing is flagged.',
+  };
+
+  function render(r: Checked) {
     const c = cases.find((x) => x.key === current) ?? null;
     out.classList.toggle('edited', !c);
     $('ld-rows').replaceChildren(...r.rows.map((row) => {
       const tr = document.createElement('tr');
       const name = document.createElement('td');
-      const tag = document.createElement('code');
-      tag.textContent = row.sym;
-      name.append(tag);
-      const missing = c ? c.missing && row.sym === 'validate_token' : null;
-      tr.append(name, verdict(row.grep, missing), verdict(row.p1, missing), cell(missing ? 'left out' : 'done', 'truth'));
+      name.append(el('code', row.sym));
+      const truth = c ? c.truth[row.sym as 'validate_token' | 'login'] : null;
+      // The first two tools only answer "is it there?", so they are marked on the function that went missing.
+      const planned = truth ? truth.bad && row.sym === 'validate_token' : null;
+      const there = (v: string) => verdict(v === 'OMITTED' ? 'missing' : 'there', v === 'OMITTED', planned);
+      const hit = r.findings.find((x) => x.function === row.sym);
+      tr.append(name, there(row.grep), there(row.p1), verdict(hit ? FOUND[hit.mode] : 'nothing found', !!hit, truth ? truth.bad : null), el('td', truth?.text ?? '', 'truth'));
       return tr;
     }));
+    $('ld-findings').replaceChildren(...r.findings.map((x) => el('li', `${PATH}:${x.line} ${x.reason}`)));
 
-    const omitted = r.rows.filter((x) => x.p1 === 'OMITTED');
+    const omitted = r.rows.filter((x) => x.p1 === 'OMITTED').length;
     let text: string;
-    if (r.syntax) text = `That file does not parse (${r.syntax}), so the detector sees no definitions and reports everything as missing.`;
+    if (r.syntax) text = `That file does not parse (${r.syntax}), so the OmitBench detector sees no definitions and reports everything as missing. The analyzer refuses to read it.`;
     else if (!r.rows.length) text = `No plan items were recognised. Write each one as "- [ ] name in ${PATH}".`;
-    else if (c?.key === 'absent') text = 'Grep is fooled because the name still appears where it is called. The detector asks whether the function is defined, so it catches this one.';
-    else if (c?.key === 'unwired' || c?.key === 'stub') text = 'Both are fooled. My detector only asks whether the name is defined, and here it is.';
-    else if (c?.key === 'done') text = 'Nothing is missing and nothing is flagged.';
-    else text = omitted.length ? `${omitted.length} of ${r.rows.length} planned symbols ${omitted.length === 1 ? 'is' : 'are'} not defined in the file.` : 'Every planned symbol is defined. That does not mean it is called, or that it works.';
-    if (r.unrecognized.length) text += ` ${r.unrecognized.length} plan line${r.unrecognized.length === 1 ? ' was' : 's were'} not in a form it reads, and it says so in its comment.`;
+    else if (c) text = READING[c.key];
+    else if (omitted || r.findings.length) text = `${omitted} of ${r.rows.length} planned symbols missing, and ${r.findings.length} wiring finding${r.findings.length === 1 ? '' : 's'}.`;
+    else text = 'Every planned symbol is defined and the analyzer found nothing. That does not mean the code works.';
+    if (r.unrecognized.length) text += ` ${r.unrecognized.length} plan line${r.unrecognized.length === 1 ? ' was' : 's were'} not in a form OmitBench reads, and it says so in its comment.`;
     $('ld-reading').textContent = text;
     document.querySelectorAll<HTMLElement>('.bench').forEach((p) => { p.hidden = p.dataset.for !== c?.key; });
     $('ld-comment').textContent = r.comment ?? 'Nothing. The gate stays quiet when it has nothing to flag.';
     out.hidden = false;
-    status.classList.remove('bad');
-    status.textContent = `Detector ran in ${r.ms < 1 ? 'under 1' : r.ms.toFixed(1)} ms, in this tab.`;
+    status.textContent = `The two detectors ran in ${duration(r.ms)}, in this tab.`;
   }
 
   let ranOnce = false;
@@ -284,8 +277,8 @@ def check(plan, path, before, after):
     if (!ranOnce) status.textContent = 'Loading Python…';
     status.classList.remove('bad');
     try {
-      const check = await load();
-      render(check(plan.value, code.value));
+      const engine = await (await import('../scripts/engine')).loadEngine();
+      render(engine.check(plan.value, PATH, before, code.value, guard.value.split(',').map((g) => g.trim()).filter(Boolean)));
       ranOnce = true;
     } catch (err) {
       console.error(err);
@@ -303,22 +296,23 @@ def check(plan, path, before, after):
     const c = cases.find((x) => x.key === b.dataset.case)!;
     current = c.key;
     code.value = c.code;
-    plan.value = originalPlan;
+    plan.value = original.plan;
+    guard.value = original.guard;
     $('ld-what').textContent = c.what;
     press(c.key);
     if (ranOnce) go(); else out.hidden = true;
   }));
-  // /try/?case=unwired opens on that case.
+
+  // /try/?case=stub opens on that case.
   const wanted = new URLSearchParams(location.search).get('case');
   buttons.find((b) => b.dataset.case === wanted)?.click();
 
   const edited = () => {
+    out.hidden = true;
     if (current === null) return;
     current = null;
     press(null);
-    $('ld-what').textContent = 'Your own version. Run it and see what the detector says.';
-    out.hidden = true;
+    $('ld-what').textContent = 'Your own version. Run it and see what the tools say.';
   };
-  plan.addEventListener('input', edited);
-  code.addEventListener('input', edited);
+  [plan, code, guard].forEach((field) => field.addEventListener('input', edited));
 </script>

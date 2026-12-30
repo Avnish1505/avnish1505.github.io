@@ -21,8 +21,9 @@ Every highlighted number is defined once, in `src/data/claims.ts`, together with
 
 ## The live demo
 
-`/try/` runs the OmitBench detector in the browser. The Python files in `src/vendor/omitbench/` are copied unchanged from
-that repo at the commit in `src/data/vendored.ts`, and `check:claims` compares them with GitHub byte for byte. Python itself
+The home page runs the Integrity Analyzer on the patch it shows, and `/try/` runs it next to the OmitBench detector. The Python in
+`src/vendor/` is copied unchanged from those repos at the commits in `src/data/vendored.ts`, and `check:claims` compares it with
+GitHub byte for byte. `src/scripts/engine.ts` loads it. Python itself
 is [Pyodide](https://github.com/pyodide/pyodide) (MPL-2.0), copied from `node_modules` at build time and served from this site.
 
 If a project changes, update the value, the line and the sha together, then run the check.

@@ -7,7 +7,7 @@
 //   derived  check the input files exist and a derivation is written down
 //            (re-run the numbers with scripts/derive/*.py)
 //
-// It also checks that the detector code behind /try/ is byte-for-byte the code in Omitbench.
+// It also checks that the detector code behind the live demos is byte-for-byte the code on GitHub.
 
 import fs from 'node:fs';
 import { claims, sourceUrl } from '../src/data/claims.ts';
@@ -67,14 +67,18 @@ for (const [id, c] of Object.entries(claims)) {
   }
 }
 
-for (const f of vendored.files) {
-  try {
-    const remote = await getText(raw(vendored.repo, vendored.sha, f.path));
-    if (remote !== fs.readFileSync(new URL('../' + f.local, import.meta.url), 'utf8')) {
-      failures.push(`${f.local} differs from ${vendored.repo}/${f.path} at ${vendored.sha.slice(0, 7)}`);
+let copies = 0;
+for (const { repo, sha, files } of Object.values(vendored)) {
+  for (const f of files) {
+    copies++;
+    try {
+      const remote = await getText(raw(repo, sha, f.path));
+      if (remote !== fs.readFileSync(new URL('../' + f.local, import.meta.url), 'utf8')) {
+        failures.push(`${f.local} differs from ${repo}/${f.path} at ${sha.slice(0, 7)}`);
+      }
+    } catch (err) {
+      failures.push(`${f.local}: ${err.message}`);
     }
-  } catch (err) {
-    failures.push(`${f.local}: ${err.message}`);
   }
 }
 
@@ -84,4 +88,4 @@ if (failures.length) {
   console.error('\nFix the value, the line number, or the pinned sha in src/data/claims.ts.\n');
   process.exit(1);
 }
-console.log(`✓ ${checked} claims match their pinned evidence, and ${vendored.files.length} vendored detector files match GitHub.`);
+console.log(`✓ ${checked} claims match their pinned evidence, and ${copies} vendored detector files match GitHub.`);

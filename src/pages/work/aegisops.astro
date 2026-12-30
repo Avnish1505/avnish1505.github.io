@@ -1,6 +1,7 @@
 ---
 import CaseStudy from '../../layouts/CaseStudy.astro';
 import Claim from '../../components/Claim.astro';
+import ConsoleClip from '../../components/ConsoleClip.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import FaultStrip from '../../components/FaultStrip.astro';
 import Pipeline from '../../components/Pipeline.astro';
@@ -44,6 +45,7 @@ const toc = [
     It never dispatches anything. Every plan needs human approval, a blocked plan cannot be approved, whoever proposed a plan cannot
     approve it, and model output reaches an operator only after deterministic checks. It has no connection to any emergency service.
   </p>
+  <ConsoleClip />
 
   <h2 id="why">Why the model stopped allocating</h2>
   <p>

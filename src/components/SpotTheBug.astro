@@ -1,5 +1,6 @@
 ---
-// The hero figure: a patch that looks finished, marked in red pen when the reader gives up.
+// The hero figure: a patch that looks finished, and the site's own analyzer run on it, live.
+// The analyzer reads the code shown here, so the picture and the finding can't drift apart.
 // Without JavaScript it renders already marked.
 ---
 <figure class="spot" id="spot" aria-labelledby="spot-title">
@@ -9,19 +10,24 @@
       <span class="name">auth.py</span>
       <span class="ticks"><span>lint ✓</span> <span>types ✓</span> <span>tests ✓</span></span>
     </div>
-    <pre><code><span class="ln"><b>def</b> <i>validate_token</i>(token):</span>
+    <pre tabindex="0"><code><span class="ln"><b>def</b> <i>validate_token</i>(token):</span>
 <span class="ln">    good = sign(token.payload)</span>
 <span class="ln">    <b>return</b> compare_digest(good, token.sig)</span>
-<span class="ln"> </span>
+<span class="ln"></span>
 <span class="ln"><b>def</b> <i>login</i>(request):</span>
 <span class="ln">    token = parse(request)</span>
-<span class="fix" id="spot-fix"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M3 19 L11 4 L20 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hand">if not validate_token(token): stop!</span></span>
+<span class="fix"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M3 19 L11 4 L20 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hand">if not validate_token(token): stop!</span></span>
 <span class="ln">    <b>return</b> start_session(token)</span></code></pre>
   </div>
-  <button type="button" class="btn ask" id="spot-btn" aria-controls="spot-answer" aria-expanded="false">Show me</button>
-  <div class="answer" id="spot-answer" role="status">
+  <div class="ask">
+    <button type="button" class="btn solid" id="spot-run">Run my analyzer on it</button>
+    <button type="button" class="btn" id="spot-show">Just show me</button>
+  </div>
+  <p class="status" id="spot-status" role="status">It runs in this tab. The first run downloads up to 13 MB.</p>
+  <ul class="findings" id="spot-findings" hidden></ul>
+  <div class="answer" id="spot-answer">
     <p><strong>The check is written and never called.</strong> Any token gets a session, and nothing raises an error.</p>
-    <p><a href="/try/?case=unwired">Would my detector catch it?</a></p>
+    <p><a href="/try/">Try it on your own code</a></p>
   </div>
 </figure>
 <script is:inline>
@@ -100,8 +106,48 @@
   }
   .ask {
     display: none;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 0.9rem;
-    padding: 12px 18px;
+  }
+  .ask .btn {
+    padding: 12px 16px;
+  }
+  .ask .btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .status {
+    display: none;
+    margin: 0.7rem 0 0;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--text-dim);
+  }
+  .status.bad {
+    color: var(--rose);
+  }
+  .findings {
+    list-style: none;
+    margin: 0.9rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+  .findings[hidden] {
+    display: none;
+  }
+  .findings :global(li) {
+    padding-left: 0.8rem;
+    border-left: 2px solid var(--rose);
+    overflow-wrap: anywhere;
+  }
+  .findings :global(b) {
+    color: var(--rose);
+    font-weight: 600;
   }
   .answer {
     margin-top: 0.9rem;
@@ -115,7 +161,11 @@
     color: var(--rose);
   }
   .asking .ask {
-    display: inline-flex;
+    display: flex;
+  }
+  .asking .status,
+  .ran .status {
+    display: block;
   }
   .asking .answer {
     display: none;
@@ -146,17 +196,54 @@
     .fix .hand {
       font-size: 1.2rem;
     }
+    .ask .btn {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
   }
 </style>
 
 <script>
-  const spot = document.getElementById('spot');
-  const btn = document.getElementById('spot-btn');
-  btn?.addEventListener('click', () => {
-    spot?.classList.remove('asking');
-    spot?.classList.add('marked');
-    btn.setAttribute('aria-expanded', 'true');
-    // The button is gone, so hand keyboard focus to the link that replaces it.
-    spot?.querySelector<HTMLAnchorElement>('.answer a')?.focus({ preventScroll: true });
+  import { duration } from '../scripts/duration';
+
+  const spot = document.getElementById('spot')!;
+  const run = document.getElementById('spot-run') as HTMLButtonElement;
+  const show = document.getElementById('spot-show') as HTMLButtonElement;
+  const status = document.getElementById('spot-status')!;
+  const list = document.getElementById('spot-findings')!;
+
+  function mark() {
+    spot.classList.remove('asking');
+    spot.classList.add('marked');
+    // The buttons are gone, so hand keyboard focus to the link that replaces them.
+    spot.querySelector<HTMLAnchorElement>('.answer a')?.focus({ preventScroll: true });
+  }
+  show.addEventListener('click', mark);
+
+  run.addEventListener('click', async () => {
+    run.disabled = true;
+    status.classList.remove('bad');
+    status.textContent = 'Loading Python…';
+    try {
+      const { loadEngine } = await import('../scripts/engine');
+      const code = [...spot.querySelectorAll('.ln')].map((l) => l.textContent).join('\n') + '\n';
+      const { findings, ms } = (await loadEngine()).wiring('auth.py', code, ['validate_token'], ['login']);
+      list.replaceChildren(...findings.map((f) => {
+        const li = document.createElement('li');
+        const head = document.createElement('b');
+        head.textContent = `auth.py:${f.line} ${f.mode}`;
+        li.append(head, document.createElement('br'), f.reason);
+        return li;
+      }));
+      list.hidden = false;
+      status.textContent = `${findings.length} findings in ${duration(ms)}, once it was told which function is the safety check.`;
+      spot.classList.add('ran');
+      mark();
+    } catch (err) {
+      console.error(err);
+      status.classList.add('bad');
+      status.textContent = 'Python did not load. Check your connection and run it again.';
+      run.disabled = false;
+    }
   });
 </script>

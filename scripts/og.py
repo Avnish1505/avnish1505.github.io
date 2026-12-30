@@ -29,7 +29,7 @@ GRID_MINOR, GRID_MAJOR = (33, 40, 54), (40, 47, 61)
 W, H, M = 1200, 630, 76
 
 NAME = "Avnish Singh"
-HEADLINE = "I build benchmarks and deterministic checks that catch silent failures in AI systems."
+HEADLINE = "I catch AI when it's quietly wrong."
 SUBLINE = "Final-year CS student, Babu Banarasi Das University. Graduating May 2027."
 
 CASES = {
@@ -37,7 +37,7 @@ CASES = {
     "integrity-analyzer": ("Implementation Integrity Analyzer", "Static analysis for safety checks that AI-generated code defines but never runs.", "0.389", "MCC on 15 scenarios, where a name search catches nothing"),
     "aegisops": ("AegisOps", "Crisis-response planning where a solver allocates, a model reads, and a person approves.", "650/650", "injected faults caught by the plan verifier"),
     "cinemind": ("CineMind", "A film recommender that posted an impossible score, and what it took to get to an honest one.", "0.1844", "Recall@10, above what a perfect oracle gets. Retracted."),
-    "try": ("Run my detector in your browser", "Give it a plan and a Python file. See what it catches, and what fools it.", "0.96", "recall on code that was never written, 0.00 on code never called"),
+    "try": ("Run my detectors in your browser", "Give them a plan and a Python file. See what each one catches, and what fools it.", "2 of 4", "broken patches caught. The other two are there on purpose."),
     "cancer-fusion": ("Cancer Fusion AI", "A skin-lesion classifier that lost seven points on someone else's test set, and the rebuild that got them back.", "0.653 → 0.782", "balanced accuracy on the ISIC 2018 test set"),
 }
 
