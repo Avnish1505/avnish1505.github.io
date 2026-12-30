@@ -2,7 +2,7 @@ export const papers = {
   iia: {
     title: 'Detecting Silent Implementation Integrity Failures in AI-Generated Code: A Static Analysis Approach',
     authors: 'Avnish Singh',
-    venue: 'Preprint, 2026. Submitted to arXiv (cs.SE), awaiting announcement.',
+    venue: 'Preprint, 2026.',
     pdf: 'https://avnish1505.github.io/iia-preprint/IIA_preprint.pdf',
     page: 'https://avnish1505.github.io/iia-preprint/',
     code: 'https://github.com/Avnish1505/aegisops-ai/tree/main/aegisops/integrity_analyzer',
@@ -41,6 +41,13 @@ export const posts = [
 
 export type PostKey = (typeof posts)[number]['key'];
 export const post = (key: PostKey) => posts.find((p) => p.key === key)!;
+
+export const notes = {
+  title: 'ML in 30 Days',
+  href: 'https://avnish1505.github.io/ml/',
+  code: 'https://github.com/Avnish1505/ml',
+  summary: 'My study notes as a site: classical ML, transformers, RAG and agents, one day at a time, each with five questions to answer from memory.',
+} as const;
 
 export const earlier = [
   {

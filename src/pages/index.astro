@@ -4,14 +4,14 @@ import Base from '../layouts/Base.astro';
 import Claim from '../components/Claim.astro';
 import ContactLinks from '../components/ContactLinks.astro';
 import MccChart from '../components/MccChart.astro';
-import ConfusionGrid from '../components/ConfusionGrid.astro';
 import FaultStrip from '../components/FaultStrip.astro';
-import MccPlayground from '../components/MccPlayground.astro';
-import Repl from '../components/Repl.astro';
+import SpotTheBug from '../components/SpotTheBug.astro';
 import HomeAway from '../components/HomeAway.astro';
+import LeakChart from '../components/LeakChart.astro';
 import photo from '../assets/avnish.jpg';
 import { site } from '../site.config';
-import { papers, posts, post } from '../data/content';
+import { papers, posts, post, notes } from '../data/content';
+import type { ClaimId } from '../data/claims';
 
 const origin = Astro.site ?? new URL('http://localhost:4321');
 const avatar = await getImage({ src: photo, width: 480, format: 'jpg' });
@@ -26,127 +26,96 @@ const jsonLd = {
   description: site.description,
   affiliation: { '@type': 'CollegeOrUniversity', name: site.school },
   address: { '@type': 'PostalAddress', addressLocality: 'Lucknow', addressCountry: 'IN' },
-  knowsAbout: ['LLM evaluation', 'Benchmarks', 'Static analysis', 'Verification of AI-generated code', 'Constraint solving', 'Medical image classification', 'Conformal prediction'],
+  knowsAbout: ['LLM evaluation', 'Benchmarks', 'Static analysis', 'Verification of AI-generated code', 'Constraint solving', 'Medical image classification', 'Conformal prediction', 'Recommender systems'],
   sameAs: [site.github, site.linkedin],
 };
+
+// The first thing a reader scans: every project on one screen, one number each.
+const index: { href: string; name: string; line: string; num: ClaimId[]; unit: string; vs?: ClaimId }[] = [
+  { href: '#omitbench', name: 'OmitBench', line: 'Finds what coding agents quietly leave out', num: ['ob.instances'], unit: 'labelled cases' },
+  { href: '#aegisops', name: 'AegisOps', line: 'Crisis plans from a solver, checked before a person sees them', num: ['ae.fi.faults'], unit: 'injected faults caught' },
+  { href: '#cancer-fusion', name: 'Cancer Fusion AI', line: 'A skin-lesion classifier rebuilt after it failed on outside data', num: ['cf2.v1.awayBA', 'cf2.v2.awayBA'], unit: 'balanced accuracy' },
+  { href: '#cinemind', name: 'CineMind', line: 'A film recommender, and a score I took back', num: ['cm.model'], unit: 'Recall@10, baseline', vs: 'cm.knn' },
+  { href: '#integrity-analyzer', name: 'Integrity Analyzer', line: 'Finds safety checks that AI-written code never calls', num: ['iia.mcc'], unit: 'MCC, small benchmark' },
+];
+
+const tools: { area: string; what: string; where: { label: string; href: string }[] }[] = [
+  { area: 'LLM evaluation', what: 'LLM-as-judge baselines, calibration, pre-registered tests, bootstrap intervals, structured extraction', where: [{ label: 'OmitBench', href: '/work/omitbench/' }, { label: 'AegisOps', href: '/work/aegisops/' }] },
+  { area: 'Machine learning', what: 'PyTorch, timm, scikit-learn, two-tower retrieval, conformal prediction, out-of-distribution detection', where: [{ label: 'Cancer Fusion', href: '/work/cancer-fusion/' }, { label: 'CineMind', href: '/work/cinemind/' }] },
+  { area: 'Program analysis', what: 'Python AST, mutation testing, CI gates on GitHub Actions', where: [{ label: 'OmitBench', href: '/work/omitbench/' }, { label: 'Integrity Analyzer', href: '/work/integrity-analyzer/' }] },
+  { area: 'Backend and systems', what: 'FastAPI, PostgreSQL and PostGIS, OR-Tools, OpenTelemetry, Docker, React, TypeScript, Playwright', where: [{ label: 'AegisOps', href: '/work/aegisops/' }] },
+];
 ---
 <Base jsonLd={jsonLd}>
   <section class="hero">
     <div class="intro">
-      <p class="hello hand">Hi, I'm Avnish Singh.</p>
+      <div class="who">
+        <figure class="polaroid">
+          <Image
+            src={photo}
+            alt="Portrait of Avnish Singh"
+            widths={[92, 184, 276]}
+            sizes="92px"
+            loading="eager"
+          />
+        </figure>
+        <p class="hello hand">Hi, I'm Avnish Singh.</p>
+      </div>
       <h1>{site.headline}</h1>
       <p>
-        I'm a final-year computer science student at {site.school} in {site.city}, graduating in {site.graduation}.
-        Most of my work is about one kind of bug: output that passes its checks and is still wrong.
-        A coding agent says it finished and left a function out. A safety gate is written but never called.
-        A model loads without an error and predicts the same class for every image.
-        I build the benchmarks and deterministic checks that find these, and I report what they miss.
+        Most of my work is about one kind of bug: output that passes its checks and is still wrong. I'm a final-year computer
+        science student in {site.city}, graduating in {site.graduation}, looking for AI/ML engineering internships and entry-level roles.
       </p>
-      <p>
-        I'm looking for AI/ML engineering internships and entry-level roles, in India, remote, Japan, Europe, the US, or Canada.
+      <p class="cta">
+        <a class="btn solid" href="/resume.pdf">Résumé (PDF)</a>
+        <a class="btn" href="#work">See the work</a>
       </p>
-      <ContactLinks />
+      <ContactLinks resume={false} />
     </div>
-    <figure class="polaroid">
-      <Image
-        src={photo}
-        alt="Portrait of Avnish Singh"
-        widths={[180, 360, 540]}
-        sizes="(max-width: 40rem) 120px, 180px"
-        loading="eager"
-        fetchpriority="high"
-      />
-      <figcaption class="hand" aria-hidden="true">Lucknow, 2026</figcaption>
-    </figure>
+    <SpotTheBug />
   </section>
 
-  <Repl />
-
-  <p class="evidence">
-    <span class="hand">How to read this site:</span> every highlighted number links to the file, test run, or commit it came from.
-    Hover one to see where, or click it to check. For example, OmitBench has <Claim id="ob.tests" /> tests.
-  </p>
-
-  <section class="section" aria-labelledby="now">
-    <h2 id="now">Now</h2>
-    <p class="section-sub">September and October 2026</p>
-    <ol class="log">
-      <li>
-        <span class="when hand">19 Sep</span>
-        <div>
-          <p class="log-title"><a href="https://github.com/Avnish1505/agentgrade">AgentGrade</a>: an Agentforce agent with a deterministic gate and an outside evaluation harness</p>
-          <p>
-            Across <Claim id="ag.sessions" /> test sessions, the gate's return-window check ran <Claim id="ag.gateCalls" />.
-            The Agent Script validates cleanly and never executes in this org. It is the same failure my other projects look for,
-            found in my own work, and it is written up as the main result instead of worked around.
-          </p>
-        </div>
-      </li>
-      <li>
-        <span class="when hand">23 Sep</span>
-        <div>
-          <p class="log-title"><a href="/work/aegisops/">AegisOps</a>: the model no longer allocates</p>
-          <p>
-            A CP-SAT solver now plans on road travel times, and the language model only reads reports and drafts text.
-            The verifier caught <Claim id="ae.fi.faults" /> injected faults, and <Claim id="ae.tests.now" /> tests pass. There are no live-model results yet.
-          </p>
-        </div>
-      </li>
-      <li>
-        <span class="when hand">24 Sep</span>
-        <div>
-          <p class="log-title"><a href="/work/omitbench/#b7">OmitBench</a>: testing a vendor's calibration claim</p>
-          <p>
-            A probabilistic judge ranked omissions well, with AUROC <Claim id="ob.b7.auroc" />, and was not calibrated: ECE <Claim id="ob.b7.ece" /> against
-            a bar of <Claim id="ob.b7.eceBar" /> set before the run. Against the mid-tier LLM judge its paired MCC difference was <Claim id="ob.b7.delta" />.
-          </p>
-        </div>
-      </li>
-      <li>
-        <span class="when hand">30 Sep</span>
-        <div>
-          <p class="log-title"><a href="/work/cancer-fusion/">Cancer Fusion v2</a>: the classifier that failed away from home, rebuilt</p>
-          <p>
-            On the official ISIC 2018 test set, balanced accuracy went from <Claim id="cf2.v1.awayBA" /> to <Claim id="cf2.v2.awayBA" />, and the
-            malignant flag now raises <Claim id="cf2.v2.fpPerTp" /> false alarms per cancer caught instead of <Claim id="cf2.v1.fpPerTp" />.
-            The <a href={post('cancerFusion').href}>write-up</a> includes the fix that didn't work.
-          </p>
-        </div>
-      </li>
-      <li>
-        <span class="when hand">waiting</span>
-        <div>
-          <p class="log-title"><a href={papers.iia.page}>Integrity analyzer preprint</a></p>
-          <p>Submitted to arXiv under cs.SE, endorsed, and waiting to be announced.</p>
-        </div>
-      </li>
-    </ol>
-  </section>
-
-  <section id="work" class="section" aria-labelledby="work-heading">
+  <section id="work" class="section first" aria-labelledby="work-heading">
     <h2 id="work-heading">Selected work</h2>
+    <ul class="index">
+      {index.map((p) => (
+        <li>
+          <a class="ix-name" href={p.href}>{p.name}</a>
+          <span class="ix-line">{p.line}</span>
+          <span class="ix-num">
+            <span class="ix-val">{p.num.map((id, i) => <>{i > 0 && ' → '}<Claim id={id} /></>)}</span>
+            <span class="ix-unit">{p.unit}{p.vs && <>{' '}<Claim id={p.vs} /></>}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+    <p class="evidence">
+      Hover a highlighted number to see where it came from, or click it to check.
+    </p>
 
-    <article class="work has-notes">
+    <article class="work has-notes" id="omitbench">
       <span class="margin-note rose">Lost to a mid-tier judge. Shipped anyway.</span>
       <header>
         <h3><a href="/work/omitbench/">OmitBench</a></h3>
         <span class="yr hand">2026</span>
       </header>
-      <p class="lede">A benchmark for silent omissions in coding-agent patches.</p>
+      <p class="lede">A benchmark for what coding agents leave out of their patches without saying so.</p>
       <p>
-        On <Claim id="ob.instances" /> instances built by mutating real merged commits, my deterministic detector beat a grep baseline
-        and a reasoning LLM judge, then lost to a mid-tier LLM judge. I kept that as the headline, and shipped my detector anyway as a CI gate,
-        because a gate that cries wolf gets switched off.
+        I built the cases by breaking real merged commits, then tested my own detector on them. It beat grep and a reasoning LLM, and
+        lost to a mid-tier LLM judge. I kept that as the headline. I still shipped mine as the pull request check, because it raises
+        fewer false alarms and a check that cries wolf gets switched off.
       </p>
       <MccChart />
+      <p class="stack">Python, AST analysis, mutation testing, LLM judges, GitHub Actions</p>
       <ul class="links">
         <li><a href="/work/omitbench/">Case study</a></li>
+        <li><a href="/try/">Live demo</a></li>
         <li><a href="https://github.com/Avnish1505/Omitbench">Code</a></li>
         <li><a href={post('omitbench').href}>Write-up</a></li>
       </ul>
     </article>
 
-    <article class="work has-notes">
+    <article class="work has-notes" id="aegisops">
       <span class="margin-note mint">The model reads. A solver plans. A person decides.</span>
       <header>
         <h3><a href="/work/aegisops/">AegisOps</a></h3>
@@ -154,11 +123,12 @@ const jsonLd = {
       </header>
       <p class="lede">Crisis-response planning where no model output reaches a person unchecked.</p>
       <p>
-        A research platform run on a fictional flood exercise set on real Lucknow places. A language model reads field reports in English,
-        Hindi or Hinglish. An OR-Tools CP-SAT solver assigns units over OSRM road travel times. Pure functions check every plan before
-        someone other than its proposer approves it, and every step goes into a hash-chained log. It never dispatches anything.
+        A language model reads field reports in English, Hindi or Hinglish. A constraint solver assigns the units, using real
+        road travel times in Lucknow. <Claim id="ae.verifier.checks" /> checks run on every plan before someone other than its
+        proposer can approve it. It is a research platform on a fictional flood exercise, and it never dispatches anything.
       </p>
       <FaultStrip />
+      <p class="stack">Python, OR-Tools, OSRM, FastAPI, PostGIS, OpenTelemetry, React, Docker</p>
       <ul class="links">
         <li><a href="/work/aegisops/">Case study</a></li>
         <li><a href="https://github.com/Avnish1505/aegisops-ai">Code</a></li>
@@ -166,28 +136,7 @@ const jsonLd = {
       </ul>
     </article>
 
-    <article class="work has-notes">
-      <span class="margin-note">Found while building AegisOps with a coding assistant.</span>
-      <header>
-        <h3><a href="/work/integrity-analyzer/">Implementation Integrity Analyzer</a></h3>
-        <span class="yr hand">2026</span>
-      </header>
-      <p class="lede">Static analysis for safety checks that AI-generated code defines but never calls.</p>
-      <p>
-        My coding assistant twice scaffolded the safety gate without wiring it in. This analyzer looks for that failure.
-        On a benchmark of <Claim id="iia.scenarios" /> scenarios it reaches MCC <Claim id="iia.mcc" />,
-        with precision <Claim id="iia.precision" /> and recall <Claim id="iia.recall" />.
-        A name search catches nothing, because a function's name always appears in its own definition.
-      </p>
-      <ConfusionGrid />
-      <ul class="links">
-        <li><a href="/work/integrity-analyzer/">Case study</a></li>
-        <li><a href={papers.iia.pdf}>Preprint</a></li>
-        <li><a href={papers.iia.code}>Code</a></li>
-      </ul>
-    </article>
-
-    <article class="work has-notes">
+    <article class="work has-notes" id="cancer-fusion">
       <span class="margin-note rose">Lost seven points away from home. Rebuilt.</span>
       <header>
         <h3><a href="/work/cancer-fusion/">Cancer Fusion AI</a></h3>
@@ -195,45 +144,102 @@ const jsonLd = {
       </header>
       <p class="lede">A skin-lesion classifier that failed on someone else's test set, and the rebuild that fixed it.</p>
       <p>
-        v1 scored balanced accuracy <Claim id="cf2.v1.homeBA" /> on its own test split and <Claim id="cf2.v1.awayBA" /> on the official ISIC 2018 test set.
-        A threshold trick looked like a fix until I refitted it twenty times. v2 rebuilt the classifier and kept the safety layer:
-        <Claim id="cf2.v2.awayBA" /> away from home, a paired gain of <Claim id="cf2.v2.delta" />. The ablation says the patient metadata at
-        inference adds only <Claim id="cf2.fusion.form" />, and I report that too.
+        The first version looked fine on my own split and dropped on the official ISIC 2018 test set. The rebuild gained
+        <Claim id="cf2.v2.delta" /> there. The patient details I expected to help add only <Claim id="cf2.fusion.form" /> at
+        prediction time, and I report that too.
       </p>
       <HomeAway compact />
+      <p class="stack">PyTorch, timm, EfficientNetV2-S, conformal prediction, Grad-CAM, FastAPI, React</p>
       <ul class="links">
         <li><a href="/work/cancer-fusion/">Case study</a></li>
         <li><a href="https://github.com/Avnish1505/cancer-fusion-ai">Code</a></li>
         <li><a href={post('cancerFusion').href}>Write-up</a></li>
       </ul>
     </article>
+
+    <article class="work has-notes" id="cinemind">
+      <span class="margin-note rose">Too good to be true, so it wasn't.</span>
+      <header>
+        <h3><a href="/work/cinemind/">CineMind</a></h3>
+        <span class="yr hand">2026</span>
+      </header>
+      <p class="lede">A film recommender whose best score turned out to be a leak.</p>
+      <p>
+        An upper bound I had built as a sanity check showed my headline number was impossible. I retracted it, fixed the features and moved
+        to real ratings. There the model reaches Recall@10 of <Claim id="cm.model" /> over three seeds, against <Claim id="cm.knn" /> for
+        nearest neighbours.
+      </p>
+      <LeakChart />
+      <p class="stack">PyTorch, FAISS, FastAPI, SQLite, pytest</p>
+      <ul class="links">
+        <li><a href="/work/cinemind/">Case study</a></li>
+        <li><a href="https://github.com/Avnish1505/cinemind-ai">Code</a></li>
+      </ul>
+    </article>
+
+    <article class="work has-notes" id="integrity-analyzer">
+      <span class="margin-note">Found while building AegisOps with a coding assistant.</span>
+      <header>
+        <h3><a href="/work/integrity-analyzer/">Implementation Integrity Analyzer</a></h3>
+        <span class="yr hand">2026</span>
+      </header>
+      <p class="lede">Static analysis for safety checks that AI-generated code defines but never calls.</p>
+      <p>
+        My coding assistant twice wrote the safety gate without wiring it in, so I built an analyzer for that failure. On
+        <Claim id="iia.scenarios" /> scenarios it catches <Claim id="iia.tp" /> of the six failures and raises <Claim id="iia.fp" /> false alarms.
+        It is a small benchmark, and the preprint lists every error.
+      </p>
+      <p class="stack">Python, AST analysis</p>
+      <ul class="links">
+        <li><a href="/work/integrity-analyzer/">Case study</a></li>
+        <li><a href={papers.iia.pdf}>Preprint</a></li>
+        <li><a href={papers.iia.code}>Code</a></li>
+      </ul>
+    </article>
   </section>
 
-  <section class="section" aria-labelledby="mcc-heading">
-    <h2 id="mcc-heading">Why every headline here is MCC</h2>
-    <p>
-      At OmitBench's base rate, a detector that flags everything scores F1 <Claim id="ob.f1.flagAll" /> and MCC <Claim id="ob.mcc.flagAll" />.
-      I pick the metric before running the experiment, and on imbalanced data F1 rewards doing nothing useful. Load an example or change the counts.
-    </p>
-    <MccPlayground />
+  <section class="section" aria-labelledby="tools-heading">
+    <h2 id="tools-heading">What I work with</h2>
+    <dl class="tools">
+      {tools.map((t) => (
+        <div>
+          <dt>{t.area}</dt>
+          <dd>{t.what}<span class="where">Used in {t.where.map((w, i) => <>{i > 0 && ' and '}<a href={w.href}>{w.label}</a></>)}</span></dd>
+        </div>
+      ))}
+    </dl>
   </section>
 
-  <section class="section" aria-labelledby="research-heading">
-    <h2 id="research-heading">Research</h2>
-    <ul class="entries">
+  <section class="section" aria-labelledby="log-heading">
+    <h2 id="log-heading">Lab log</h2>
+    <ol class="log">
       <li>
-        <a class="entry-title" href={papers.iia.pdf}>{papers.iia.title}</a>
-        <span class="muted">{papers.iia.authors}. {papers.iia.venue}</span>
+        <span class="when hand">Dec 2026</span>
+        <p><a href={notes.href}>{notes.title}</a>: my study notes on ML, transformers, RAG and agents, republished as a site with a quiz for every day.</p>
       </li>
       <li>
-        <a class="entry-title" href={papers.law.pdf}>{papers.law.title}</a>
-        <span class="muted">{papers.law.authors}. {papers.law.venue}</span>
+        <span class="when hand">Oct 2026</span>
+        <p><a href="/work/cinemind/">CineMind</a> went public, with a fix log that keeps every retracted result.</p>
       </li>
-    </ul>
+      <li>
+        <span class="when hand">Sep 2026</span>
+        <p>
+          <a href="/work/omitbench/#b7">Tested a vendor's calibration claim</a> on OmitBench. The model ranked omissions well and its
+          probabilities were off: calibration error <Claim id="ob.b7.ece" /> against a bar of <Claim id="ob.b7.eceBar" /> set before the run.
+        </p>
+      </li>
+      <li>
+        <span class="when hand">Sep 2026</span>
+        <p>
+          <a href="https://github.com/Avnish1505/agentgrade">AgentGrade</a>, a Salesforce Agentforce agent with an outside test harness. In <Claim id="ag.sessions" /> test
+          sessions its return-window check ran <Claim id="ag.gateCalls" />: the script validates and never executes. That is the main result.
+        </p>
+      </li>
+    </ol>
   </section>
 
   <section class="section" aria-labelledby="writing-heading">
-    <h2 id="writing-heading">Writing</h2>
+    <h2 id="writing-heading">Writing and research</h2>
     <ul class="entries">
       {posts.map((post) => (
         <li>
@@ -241,21 +247,61 @@ const jsonLd = {
           <span class="muted">{post.date}</span>
         </li>
       ))}
+      <li>
+        <a class="entry-title" href={papers.iia.pdf}>{papers.iia.title}</a>
+        <span class="muted">{papers.iia.venue}</span>
+      </li>
+      <li>
+        <a class="entry-title" href={papers.law.pdf}>{papers.law.title}</a>
+        <span class="muted">With Arya Pratap Singh. {papers.law.venue}</span>
+      </li>
     </ul>
+  </section>
+
+  <section class="section hire" aria-labelledby="hire-heading">
+    <h2 id="hire-heading">Hiring?</h2>
+    <p>
+      I'm open to AI/ML engineering internships and entry-level roles in India, remote, Japan, Europe, the US or Canada.
+      I'm eligible to work in India and happy to relocate.
+    </p>
+    <p class="cta">
+      <a class="btn solid" href={`mailto:${site.email}`}>{site.email}</a>
+      <a class="btn" href="/resume.pdf">Résumé (PDF)</a>
+    </p>
   </section>
 </Base>
 
 <style>
   .hero {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 1.5rem 2.5rem;
-    align-items: start;
+    gap: 3rem;
+  }
+  /* Wide screens: the marked patch sits beside the introduction, past the text column. */
+  @media (min-width: 80rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) 26rem;
+      gap: 3.25rem;
+      margin-right: -13rem;
+    }
+    /* Level with the headline, and fixed there so nothing moves when the answer opens. */
+    .hero :global(.spot) {
+      margin-top: 7.6rem;
+    }
+  }
+  .hero :global(.spot) {
+    max-width: 30rem;
+    min-width: 0;
+  }
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    margin-bottom: 1.3rem;
   }
   .hello {
-    font-size: 1.75rem;
+    font-size: 1.85rem;
     color: var(--yellow);
-    margin: 0 0 0.5rem;
+    margin: 0;
     transform: rotate(-2deg);
     transform-origin: left;
     display: inline-block;
@@ -275,56 +321,120 @@ const jsonLd = {
     margin-top: 1.3rem;
   }
   .polaroid {
-    margin: 2.4rem 0 0;
-    padding: 9px 9px 0;
-    width: 198px;
+    flex: none;
+    margin: 0;
+    padding: 6px 6px 9px;
     background: #f6f4ec;
     border-radius: 3px;
     box-shadow: var(--shadow);
-    transform: rotate(2.5deg);
+    transform: rotate(-3deg);
     position: relative;
   }
   .polaroid::before {
     content: '';
     position: absolute;
-    top: -12px;
+    top: -8px;
     left: 50%;
-    width: 78px;
-    height: 24px;
+    width: 44px;
+    height: 16px;
     transform: translateX(-50%) rotate(-4deg);
     background: color-mix(in srgb, var(--yellow) 55%, transparent);
     opacity: 0.75;
     border-radius: 2px;
   }
   .polaroid :global(img) {
-    width: 180px;
-    height: 180px;
+    width: 84px;
+    height: 84px;
     object-fit: cover;
     border-radius: 1px;
   }
-  .polaroid figcaption {
-    color: #3a3f4a;
-    font-size: 1.3rem;
-    text-align: center;
-    padding: 6px 0 8px;
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 1.4rem 0 0;
+  }
+  .cta .btn {
+    padding: 13px 18px;
+  }
+  .first {
+    margin-top: clamp(2.75rem, 6vw, 3.75rem);
+  }
+
+  /* The index: every project on one screen */
+  .index {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line-strong);
+  }
+  .index li {
+    display: grid;
+    grid-template-columns: 11rem 1fr auto;
+    gap: 0.2rem 1.25rem;
+    align-items: baseline;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--line);
+    line-height: 1.4;
+  }
+  .ix-name {
+    font-weight: 700;
+    color: var(--text);
+    text-decoration-color: var(--line-strong);
+  }
+  .ix-name:hover {
+    text-decoration-color: var(--yellow);
+  }
+  .ix-line {
+    font-size: 0.97rem;
+    color: var(--text-dim);
+  }
+  .ix-num {
+    text-align: right;
+  }
+  .ix-val {
+    display: block;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .ix-unit {
+    font-size: 0.8rem;
+    color: var(--text-faint);
   }
   .evidence {
-    margin-top: 3rem;
-    padding: 14px 16px;
-    border: 1px dashed var(--line-strong);
-    border-radius: 12px;
-    font-size: 0.95rem;
-    line-height: 1.6;
+    margin: 0.9rem 0 3.4rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
     color: var(--text-dim);
-    max-width: none;
   }
-  .evidence .hand {
-    font-size: 1.3rem;
-    color: var(--yellow);
-    margin-right: 0.2rem;
+  .stack {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-dim);
+    margin: 0 0 0.5rem;
   }
-  .evidence :global(.claim) {
-    color: var(--text);
+
+  .tools {
+    margin: 0;
+    display: grid;
+    gap: 1.2rem;
+  }
+  .tools div {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 0.15rem 1.25rem;
+  }
+  .tools dt {
+    font-weight: 650;
+  }
+  .tools dd {
+    margin: 0;
+    line-height: 1.55;
+  }
+  .where {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--text-dim);
   }
 
   .log {
@@ -332,30 +442,25 @@ const jsonLd = {
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 1.3rem;
+    gap: 1rem;
   }
   .log li {
     display: grid;
-    grid-template-columns: 5.2rem 1fr;
-    gap: 0.5rem 1rem;
+    grid-template-columns: 5.6rem 1fr;
+    gap: 0.2rem 1rem;
   }
   .when {
-    font-size: 1.35rem;
+    font-size: 1.3rem;
     color: var(--yellow);
-    padding-top: 0.1rem;
+    padding-top: 0.15rem;
+    white-space: nowrap;
   }
   .log p {
     margin: 0;
   }
-  .log-title {
-    font-weight: 650;
-    margin-bottom: 0.2rem !important;
-  }
-  .log-title a {
-    color: var(--text);
-  }
 
   .work {
+    scroll-margin-top: calc(var(--topbar-h) + 4px);
     padding-top: 2.4rem;
     margin-top: 2.4rem;
     border-top: 1px dashed var(--line-strong);
@@ -427,25 +532,25 @@ const jsonLd = {
     line-height: 1.5;
   }
   @media (max-width: 40rem) {
-    .hero {
-      grid-template-columns: 1fr;
+    .cta .btn {
+      flex: 1 1 auto;
+      justify-content: center;
     }
-    .polaroid {
-      grid-row: 1;
-      width: 138px;
-      margin-top: 0.5rem;
-      transform: rotate(-2deg);
+    .index li {
+      grid-template-columns: 1fr auto;
     }
-    .polaroid :global(img) {
-      width: 120px;
-      height: 120px;
+    .ix-line {
+      grid-column: 1;
+      grid-row: 2;
     }
-    .polaroid figcaption {
-      font-size: 1.1rem;
+    .ix-num {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      max-width: 9.5rem;
     }
+    .tools div,
     .log li {
       grid-template-columns: 1fr;
-      gap: 0;
     }
   }
 </style>

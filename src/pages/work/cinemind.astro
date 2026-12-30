@@ -1,0 +1,108 @@
+---
+import CaseStudy from '../../layouts/CaseStudy.astro';
+import Claim from '../../components/Claim.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import LeakChart from '../../components/LeakChart.astro';
+import type { ClaimId } from '../../data/claims';
+
+const sources: ClaimId[] = [
+  'cm.retracted', 'cm.oracle', 'cm.asof', 'cm.fix.model', 'cm.fix.pop', 'cm.fix.oracle', 'cm.collapse',
+  'cm.users', 'cm.pop', 'cm.knn', 'cm.content', 'cm.model', 'cm.knn.r50', 'cm.model.r50', 'cm.genre',
+  'cm.model.rho', 'cm.knn.rho', 'cm.cold.n', 'cm.cold.need', 'cm.tests',
+];
+const toc = [
+  { id: 'question', label: 'The question' },
+  { id: 'retraction', label: 'The number I took back' },
+  { id: 'collapse', label: 'What recall could not see' },
+  { id: 'results', label: 'Results on real ratings' },
+  { id: 'limits', label: 'Limits' },
+  { id: 'reproduce', label: 'Reproduce' },
+];
+const log = 'https://github.com/Avnish1505/cinemind-ai/blob/853ebcf4c2a0e4ece9ad2bee0fb3669f54907243/docs/fix_log.md';
+---
+<CaseStudy
+  title="CineMind"
+  dek="A film recommender that posted an impossible score, and what it took to get to one I can stand behind."
+  description="A PyTorch two-tower recommender on MovieLens-1M. An oracle upper bound exposed a feature leak, the headline number was retracted, and the corrected model beats item-kNN on recall in all three seeds."
+  year="2026"
+  stack={['Python', 'PyTorch', 'FAISS', 'FastAPI', 'SQLite', 'pytest', 'GitHub Actions']}
+  links={[
+    { label: 'Code', href: 'https://github.com/Avnish1505/cinemind-ai' },
+    { label: 'Fix log', href: log },
+  ]}
+  sources={sources}
+  toc={toc}
+  ogImage="/og/cinemind.png"
+>
+  <h2 id="question">The question</h2>
+  <p>
+    A two-tower model puts users and films in the same space and recommends the nearest films. I wanted to know whether mine
+    was better than something simple. So every result sits beside two baselines: recommend whatever is popular, and item-item
+    nearest neighbours, which is old, cheap and hard to beat.
+  </p>
+
+  <h2 id="retraction">The number I took back</h2>
+  <p>
+    On a synthetic dataset where I had generated the users' tastes myself, the model reached Recall@10 of <Claim id="cm.retracted" />.
+    Because I knew the true tastes, I could also score an oracle that recommends from them directly. It got <Claim id="cm.oracle" />.
+    My model was beating a policy that already knew the answer.
+  </p>
+  <LeakChart />
+  <p>
+    The feature averages for each user and film were computed over the full log, including the event being predicted. Recomputing them
+    from history alone dropped the same model to <Claim id="cm.asof" />. I retracted the number, rebuilt training and evaluation on
+    point-in-time features, and added a test that checks every feature row in the dataset for events from its own time or later.
+  </p>
+  <p>
+    After the fix, scored on all users, the model gets <Claim id="cm.fix.model" /> against <Claim id="cm.fix.pop" /> for plain popularity.
+    That is a draw at best. The oracle only reaches <Claim id="cm.fix.oracle" />, so this dataset has almost no room to win on, and I
+    stopped using it as a benchmark. It is now a test fixture.
+  </p>
+
+  <h2 id="collapse">What recall could not see</h2>
+  <p>
+    A second failure hid behind an improvement. After I corrected the loss for sampling bias, recall went up, and
+    only <Claim id="cm.collapse" /> films ever appeared in anyone's top ten. The model had turned into a popularity list.
+    Recall rewards that. I now report coverage and the correlation with popularity next to every recall number, with tests pinned to this case.
+  </p>
+
+  <h2 id="results">Results on real ratings</h2>
+  <p>
+    The benchmark is MovieLens-1M, with each user's last positive rating held out and all <Claim id="cm.users" /> of those users scored.
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th scope="col">Policy</th><th scope="col">Recall@10</th><th scope="col">Recall@50</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Popularity</th><td><Claim id="cm.pop" /></td><td></td></tr>
+        <tr><th scope="row">Item-item nearest neighbours</th><td><Claim id="cm.knn" /></td><td><Claim id="cm.knn.r50" /></td></tr>
+        <tr><th scope="row">Two-tower, content features only</th><td class="lose"><Claim id="cm.content" />, loses</td><td></td></tr>
+        <tr><th scope="row">Two-tower with item IDs, three seeds</th><td class="win"><Claim id="cm.model" /></td><td class="win"><Claim id="cm.model.r50" /></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    The first version lost to nearest neighbours. The cause was structural: films were described only by genre, year and a few counts,
+    and <Claim id="cm.genre" /> of the catalogue shared one identical genre vector, so the model could not tell those films apart. Giving
+    each film its own learned embedding fixed that, and the current model wins in all three seeds.
+  </p>
+
+  <h2 id="limits">Limits</h2>
+  <ul>
+    <li>Everything is offline, on one time split. There are no real users and no A/B test, and the seed range measures training noise, not how the margin would move on another split.</li>
+    <li>The model still leans on popularity more than nearest neighbours do: a rank correlation of <Claim id="cm.model.rho" /> against <Claim id="cm.knn.rho" />.</li>
+    <li>Cold start is untested. My one check had <Claim id="cm.cold.n" /> users, and a rough power estimate says it needs <Claim id="cm.cold.need" />.</li>
+    <li>The API serves a model trained on the synthetic data, not the MovieLens one, and the Docker setup has not been verified with the current code.</li>
+  </ul>
+
+  <h2 id="reproduce">Reproduce</h2>
+  <CodeBlock lang="bash" label="terminal" code={`git clone https://github.com/Avnish1505/cinemind-ai
+cd cinemind-ai
+pip install -r requirements-dev.txt    # Python 3.13
+python -m pytest tests/ -rs            # MovieLens tests skip until the data is downloaded
+bash scripts/download_movielens.sh && python data/load_movielens.py
+OMP_NUM_THREADS=1 python recommendation_service/train_movielens.py   # one seed`} />
+  <p>The suite has <Claim id="cm.tests" /> tests. Every change, result and retraction is in the <a href={log}>fix log</a>.</p>
+</CaseStudy>

@@ -6,8 +6,12 @@
 //   commit   check the commit exists
 //   derived  check the input files exist and a derivation is written down
 //            (re-run the numbers with scripts/derive/*.py)
+//
+// It also checks that the detector code behind /try/ is byte-for-byte the code in Omitbench.
 
+import fs from 'node:fs';
 import { claims, sourceUrl } from '../src/data/claims.ts';
+import { vendored } from '../src/data/vendored.ts';
 
 const OWNER = 'Avnish1505';
 const raw = (repo, sha, path) => `https://raw.githubusercontent.com/${OWNER}/${repo}/${sha}/${path}`;
@@ -63,10 +67,21 @@ for (const [id, c] of Object.entries(claims)) {
   }
 }
 
+for (const f of vendored.files) {
+  try {
+    const remote = await getText(raw(vendored.repo, vendored.sha, f.path));
+    if (remote !== fs.readFileSync(new URL('../' + f.local, import.meta.url), 'utf8')) {
+      failures.push(`${f.local} differs from ${vendored.repo}/${f.path} at ${vendored.sha.slice(0, 7)}`);
+    }
+  } catch (err) {
+    failures.push(`${f.local}: ${err.message}`);
+  }
+}
+
 if (failures.length) {
   console.error(`\n✗ ${failures.length} claim(s) no longer match their evidence:\n`);
   for (const f of failures) console.error('  - ' + f);
   console.error('\nFix the value, the line number, or the pinned sha in src/data/claims.ts.\n');
   process.exit(1);
 }
-console.log(`✓ ${checked} claims match their pinned evidence.`);
+console.log(`✓ ${checked} claims match their pinned evidence, and ${vendored.files.length} vendored detector files match GitHub.`);

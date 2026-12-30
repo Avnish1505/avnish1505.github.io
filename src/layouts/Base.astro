@@ -11,9 +11,11 @@ interface Props {
   description?: string;
   ogImage?: string;
   jsonLd?: Record<string, unknown>;
+  /** For the 404 page: it has no address of its own and should stay out of search. */
+  noindex?: boolean;
 }
 
-const { title, description = site.description, ogImage = '/og/default.png', jsonLd } = Astro.props;
+const { title, description = site.description, ogImage = '/og/default.png', jsonLd, noindex = false } = Astro.props;
 const pageTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.headline}`;
 const origin = Astro.site ?? new URL('http://localhost:4321');
 const canonical = new URL(Astro.url.pathname, origin).href;
@@ -21,6 +23,7 @@ const image = new URL(ogImage, origin).href;
 const path = Astro.url.pathname;
 const nav = [
   { href: '/#work', label: 'Work', match: '/work' },
+  { href: '/try/', label: 'Demo', match: '/try', wide: true },
   { href: '/research/', label: 'Research', match: '/research' },
   { href: '/writing/', label: 'Writing', match: '/writing' },
   { href: '/about/', label: 'About', match: '/about' },
@@ -36,7 +39,7 @@ const updated = new Date(site.updated + 'T00:00:00Z').toLocaleDateString('en-GB'
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta name="theme-color" content="#edf1ec" media="(prefers-color-scheme: light)" />
@@ -53,7 +56,7 @@ const updated = new Date(site.updated + 'T00:00:00Z').toLocaleDateString('en-GB'
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title ? pageTitle : site.ogTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    {!noindex && <meta property="og:url" content={canonical} />}
     <meta property="og:image" content={image} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -72,7 +75,7 @@ const updated = new Date(site.updated + 'T00:00:00Z').toLocaleDateString('en-GB'
         <a class="brand" href="/">Avnish<span class="brand-long"> Singh</span></a>
         <nav class="site-nav" aria-label="Main">
           {nav.map((item) => (
-            <a href={item.href} aria-current={path.startsWith(item.match) ? 'page' : undefined}>{item.label}</a>
+            <a href={item.href} class:list={{ wide: item.wide }} aria-current={path.startsWith(item.match) ? 'page' : undefined}>{item.label}</a>
           ))}
         </nav>
         <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch between dark and light">

@@ -3,6 +3,7 @@ import CaseStudy from '../../layouts/CaseStudy.astro';
 import Claim from '../../components/Claim.astro';
 import MccChart from '../../components/MccChart.astro';
 import MutationExplorer from '../../components/MutationExplorer.astro';
+import MccPlayground from '../../components/MccPlayground.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import type { ClaimId } from '../../data/claims';
 
@@ -33,6 +34,7 @@ const toc = [
   year="2026"
   stack={['Python', 'AST analysis', 'mutation testing', 'LLM-as-judge baselines', 'cluster bootstrap', 'GitHub Actions']}
   links={[
+    { label: 'Live demo', href: '/try/' },
     { label: 'Code', href: 'https://github.com/Avnish1505/Omitbench' },
     { label: 'Write-up', href: 'https://avnish1505.github.io/omitbench-engineering-blog/' },
   ]}
@@ -58,6 +60,7 @@ const toc = [
     <li><code>STUB</code>: the definition and its calls stay, and the body is hollowed out.</li>
   </ul>
   <MutationExplorer />
+  <p>You can <a href="/try/">run the detector on these cases in your browser</a>, or on your own code.</p>
   <p>
     That gives <Claim id="ob.instances" /> instances and <Claim id="ob.requirements" /> requirements scored per detector, at a
     base rate of <Claim id="ob.baseRate" />. The mutation defines the label, so ground truth costs nothing. No detector ever
@@ -65,8 +68,9 @@ const toc = [
   </p>
   <p>
     I committed to MCC as the headline metric before running anything. At this base rate F1 rewards a detector that flags
-    everything, which scores F1 <Claim id="ob.f1.flagAll" /> and MCC <Claim id="ob.mcc.flagAll" />.
+    everything, which scores F1 <Claim id="ob.f1.flagAll" /> and MCC <Claim id="ob.mcc.flagAll" />. Load an example or change the counts:
   </p>
+  <MccPlayground />
 
   <h2 id="results">Results</h2>
   <MccChart />
