@@ -1,3 +1,5 @@
+import type { ClaimId } from './claims';
+
 export const papers = {
   iia: {
     title: 'Detecting Silent Implementation Integrity Failures in AI-Generated Code: A Static Analysis Approach',
@@ -26,7 +28,7 @@ export const posts = [
   {
     key: 'omitbench',
     title: 'The detector that lost: building OmitBench',
-    date: 'August 2026',
+    date: 'August 2026, corrected December 2026',
     href: 'https://avnish1505.github.io/omitbench-engineering-blog/',
     summary: "A benchmark for silent omissions in AI-agent code patches, and the measurements that didn't flatter it.",
   },
@@ -49,15 +51,71 @@ export const notes = {
   summary: 'My study notes as a site: classical ML, transformers, RAG and agents, one day at a time, each with five questions to answer from memory.',
 } as const;
 
-export const earlier = [
+const gh = (repo: string) => `https://github.com/Avnish1505/${repo}`;
+export const liveApp = 'https://startup-success-predictor-d5u63hesntzh5ayhsm64ds.streamlit.app/';
+
+/** Below the featured projects: one line each, and the correction where there was one. */
+export const more: { name: string; href: string; line: string; was?: ClaimId; now?: ClaimId; unit?: string; links: { label: string; href: string }[] }[] = [
   {
-    title: 'Startup Success Predictor',
-    href: 'https://github.com/Avnish1505/startup-success-predictor',
-    summary: 'A trained classifier plus generative AI that estimates startup success probability and suggests strategy.',
+    name: 'CineMind', href: '/work/cinemind/',
+    line: 'A two-tower film recommender in PyTorch. Its best score beat an oracle that knew every user’s taste, which is impossible. The features had seen the answer.',
+    was: 'cm.retracted', now: 'cm.asof', unit: 'Recall@10, synthetic data',
+    links: [{ label: 'Code', href: gh('cinemind-ai') }],
   },
   {
-    title: 'NeuralForge',
-    href: 'https://github.com/Avnish1505/neural-forge',
-    summary: 'A node-based visual editor for building AI image-generation workflows.',
+    name: 'Plant Disease Detector', href: gh('plant-disease-detector'),
+    line: 'MobileNetV2 on three tomato leaf classes, in a Streamlit app. Testing the app itself, not the notebook, showed it was feeding the model blue where it expected red.',
+    was: 'pd.before', now: 'pd.holdout', unit: 'accuracy, 30 held-out images',
+    links: [{ label: 'Code', href: gh('plant-disease-detector') }],
   },
-] as const;
+  {
+    name: 'Integrity Analyzer', href: '/work/integrity-analyzer/',
+    line: 'The tool at the top of this page. It finds safety checks that AI-written code defines and never calls.',
+    links: [{ label: 'Preprint', href: papers.iia.pdf }, { label: 'Code', href: papers.iia.code }],
+  },
+  {
+    name: 'AgentGrade', href: '/logs/the-guardrail-that-never-ran/',
+    line: 'A Salesforce Agentforce agent for returns, with a Python harness that tests it from outside. The harness found that its main guardrail never runs.',
+    links: [{ label: 'Code', href: gh('agentgrade') }],
+  },
+];
+
+/** Skills, each with the projects where the code can be read. */
+export const expertise: { area: string; what: string; where: { label: string; href: string }[] }[] = [
+  {
+    area: 'Machine learning',
+    what: 'scikit-learn, pandas, NumPy, gradient boosting, feature engineering, time-based validation, calibration, SHAP',
+    where: [{ label: 'Startup Success Predictor', href: '/work/startup-success-predictor/' }, { label: 'CineMind', href: '/work/cinemind/' }],
+  },
+  {
+    area: 'Deep learning',
+    what: 'PyTorch, timm, transfer learning (ResNet50, EfficientNetV2), image and tabular fusion, two-tower retrieval, Grad-CAM, conformal prediction',
+    where: [{ label: 'Cancer Fusion AI', href: '/work/cancer-fusion/' }, { label: 'CineMind', href: '/work/cinemind/' }],
+  },
+  {
+    area: 'LLM systems',
+    what: 'LLM judges, schema-constrained output, grounding against the source text, retrieval and reranking, prompt and cost control',
+    where: [{ label: 'OmitBench', href: '/work/omitbench/' }, { label: 'AegisOps', href: '/work/aegisops/' }, { label: 'Startup Success Predictor', href: '/work/startup-success-predictor/' }],
+  },
+  {
+    area: 'Agents and evaluation',
+    what: 'Agentforce agent with scripted guardrails, outside test harnesses, checks on coding-agent patches, paired bootstrap tests, experiments with the bar set in advance',
+    where: [{ label: 'AgentGrade', href: '/logs/the-guardrail-that-never-ran/' }, { label: 'OmitBench', href: '/work/omitbench/' }],
+  },
+  {
+    area: 'Backend',
+    what: 'Python, FastAPI, REST and WebSockets, PostgreSQL with PostGIS, SQLAlchemy, OR-Tools, Docker Compose, OpenTelemetry',
+    where: [{ label: 'AegisOps', href: '/work/aegisops/' }, { label: 'NeuralForge', href: '/work/neural-forge/' }],
+  },
+  {
+    area: 'Interfaces and delivery',
+    what: 'TypeScript, React, React Flow, Streamlit, pytest, Playwright, GitHub Actions',
+    where: [{ label: 'NeuralForge', href: '/work/neural-forge/' }, { label: 'AegisOps', href: '/work/aegisops/' }],
+  },
+];
+
+/** What I'm working on. Date every entry, and remove it when it stops being true. */
+export const building = {
+  date: '1 January 2027',
+  title: 'Does telling a coding agent to check its work help?',
+} as const;

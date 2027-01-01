@@ -1,0 +1,155 @@
+---
+// Where the LLM judge's win comes from: the same two detectors, scored on all targets and on each half.
+import Claim from './Claim.astro';
+import { claims, type ClaimId } from '../data/claims';
+
+const rows: { name: string; note: string; mine: ClaimId; judge: ClaimId }[] = [
+  { name: 'Everything', note: '310 commits', mine: 'ob.mcc.p1', judge: 'ob.mcc.b5' },
+  { name: 'Test code only', note: 'most of the benchmark', mine: 'ob.test.p1', judge: 'ob.test.b5' },
+  { name: 'Library code only', note: 'no clear winner', mine: 'ob.lib.p1', judge: 'ob.lib.b5' },
+];
+const MAX = 0.8;
+const pct = (x: number) => (x / MAX) * 100;
+const v = (id: ClaimId) => Number(claims[id].value);
+const ticks = [0, 0.2, 0.4, 0.6, 0.8];
+---
+<figure class="fig split">
+  <p class="fig-title">How well each one spots missing code (MCC, higher is better)</p>
+  <p class="legend"><span><i class="mine"></i>my detector</span><span><i></i>mid-tier LLM judge</span></p>
+  <div class="rows">
+    {rows.map((r) => {
+      const a = v(r.mine), b = v(r.judge), lead = b > a;
+      return (
+        <div class="row">
+          <p class="lbl">{r.name}<span>{r.note}</span></p>
+          <div class="track">
+            {ticks.map((t) => <span class="tick" style={`left:${pct(t)}%`} />)}
+            <span class="gap" style={`left:${pct(Math.min(a, b))}%;width:${pct(Math.abs(a - b))}%`} />
+            <span class="dot mine" style={`left:${pct(a)}%`} />
+            <span class="dot" style={`left:${pct(b)}%`} />
+            <span class:list={['val', lead ? 'before' : 'after', 'mine']} style={`left:${pct(a)}%`}><span class="sr-only">my detector </span><Claim id={r.mine} /></span>
+            <span class:list={['val', lead ? 'after' : 'before']} style={`left:${pct(b)}%`}><span class="sr-only">LLM judge </span><Claim id={r.judge} /></span>
+          </div>
+        </div>
+      );
+    })}
+    <div class="row axis" aria-hidden="true"><span></span><div class="track">{ticks.map((t) => <span style={`left:${pct(t)}%`}>{t}</span>)}</div></div>
+  </div>
+  <figcaption>
+    <Claim id="ob.split.tests" /> of the 310 broken functions were tests. The split was made after seeing the results, so it explains the
+    headline and doesn't replace it.
+  </figcaption>
+</figure>
+
+<style>
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.25rem;
+    margin: 0 0 1rem;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+  }
+  .legend i,
+  .dot {
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 2px solid var(--text-dim);
+    background: var(--bg-raised);
+  }
+  .legend i {
+    margin-right: 8px;
+    vertical-align: -1px;
+  }
+  .legend i.mine,
+  .dot.mine {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+  }
+  .lbl {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+  .lbl span {
+    display: block;
+    font-size: 0.84rem;
+    color: var(--text-dim);
+  }
+  .track {
+    position: relative;
+    height: 3.6rem;
+    margin-right: 2.6rem;
+  }
+  .tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--line);
+  }
+  .gap {
+    position: absolute;
+    top: calc(50% - 1px);
+    height: 2px;
+    background: var(--text-faint);
+  }
+  .dot {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .val {
+    position: absolute;
+    top: 50%;
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .val.before {
+    transform: translate(calc(-100% - 14px), -50%);
+  }
+  .val.after {
+    transform: translate(14px, -50%);
+  }
+  .val.mine {
+    font-weight: 600;
+  }
+  .axis .track {
+    height: 1.4rem;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+  }
+  .axis .track span {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+  @media (max-width: 34rem) {
+    .row {
+      grid-template-columns: 1fr;
+      gap: 0.15rem;
+    }
+    .row + .row {
+      margin-top: 0.5rem;
+    }
+    .lbl span {
+      display: inline;
+      margin-left: 0.5rem;
+    }
+    .track {
+      height: 2.6rem;
+      margin-inline: 0.4rem 1.6rem;
+    }
+    .axis > span {
+      display: none;
+    }
+  }
+</style>

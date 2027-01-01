@@ -54,15 +54,15 @@ import Claim from './Claim.astro';
     border-top: 0;
   }
   td.good {
-    box-shadow: inset 3px 0 0 var(--mint);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
   td.bad {
-    box-shadow: inset 3px 0 0 var(--rose);
-    background: var(--no-bg);
+    box-shadow: inset 3px 0 0 var(--bad);
+    background: var(--bad-bg);
   }
   td :global(.claim) {
     font-size: 1.45rem;
-    font-weight: 700;
+    font-weight: 600;
     margin-right: 0.45rem;
   }
   td > span:not(:global(.claim)) {

@@ -3,6 +3,7 @@ import CaseStudy from '../../layouts/CaseStudy.astro';
 import Claim from '../../components/Claim.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import LeakChart from '../../components/LeakChart.astro';
+import Explorer from '../../components/Explorer.astro';
 import type { ClaimId } from '../../data/claims';
 
 const sources: ClaimId[] = [
@@ -12,6 +13,7 @@ const sources: ClaimId[] = [
 ];
 const toc = [
   { id: 'question', label: 'The question' },
+  { id: 'architecture', label: 'Architecture' },
   { id: 'retraction', label: 'The number I took back' },
   { id: 'collapse', label: 'What recall could not see' },
   { id: 'results', label: 'Results on real ratings' },
@@ -25,6 +27,7 @@ const log = 'https://github.com/Avnish1505/cinemind-ai/blob/853ebcf4c2a0e4ece9ad
   dek="A film recommender that posted an impossible score, and what it took to get to one I can stand behind."
   description="A PyTorch two-tower recommender on MovieLens-1M. An oracle upper bound exposed a feature leak, the headline number was retracted, and the corrected model beats item-kNN on recall in all three seeds."
   year="2026"
+  status="Offline research on MovieLens-1M. The serving demo runs on synthetic data, and nothing is deployed."
   stack={['Python', 'PyTorch', 'FAISS', 'FastAPI', 'SQLite', 'pytest', 'GitHub Actions']}
   links={[
     { label: 'Code', href: 'https://github.com/Avnish1505/cinemind-ai' },
@@ -40,6 +43,10 @@ const log = 'https://github.com/Avnish1505/cinemind-ai/blob/853ebcf4c2a0e4ece9ad
     was better than something simple. So every result sits beside two baselines: recommend whatever is popular, and item-item
     nearest neighbours, which is old, cheap and hard to beat.
   </p>
+
+  <h2 id="architecture">Architecture</h2>
+  <p>Every part that touches a date is there to keep the future out. Press one to see how.</p>
+  <Explorer system="cinemind" />
 
   <h2 id="retraction">The number I took back</h2>
   <p>

@@ -29,6 +29,7 @@ const late = `def dispatch(plan):
   dek="Static analysis for safety checks that AI-generated code defines but never runs."
   description="A deterministic static analyzer for silent implementation integrity failures in AI-generated Python: safety checks that are written but never called."
   year="2026"
+  status="Working tool with a small benchmark. It runs in your browser on the demo page."
   stack={['Python', 'AST analysis', 'pytest', 'GitHub Actions']}
   links={[
     { label: 'Live demo', href: '/try/' },
@@ -127,9 +128,9 @@ pytest`} />
 
 <style>
   :global(.m-good) {
-    color: var(--mint);
+    color: var(--accent);
   }
   :global(.m-bad) {
-    color: var(--rose);
+    color: var(--bad);
   }
 </style>

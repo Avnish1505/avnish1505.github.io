@@ -1,0 +1,163 @@
+---
+import CaseStudy from '../../layouts/CaseStudy.astro';
+import Claim from '../../components/Claim.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import Correction from '../../components/Correction.astro';
+import Explorer from '../../components/Explorer.astro';
+import Shot from '../../components/Shot.astro';
+import form from '../../assets/shots/startup-form.png';
+import result from '../../assets/shots/startup-result.png';
+import { liveApp } from '../../data/content';
+import type { ClaimId } from '../../data/claims';
+
+const sources: ClaimId[] = [
+  'sp.raw', 'sp.rows', 'sp.train', 'sp.test', 'sp.base.train', 'sp.base.test', 'sp.auc.full', 'sp.auc.clean', 'sp.lr.full', 'sp.lr.clean',
+  'sp.calib.n', 'sp.brier.before', 'sp.brier.after', 'sp.embed', 'sp.r3', 'sp.r5', 'sp.usa', 'sp.tests',
+];
+const toc = [
+  { id: 'what', label: 'What it does' },
+  { id: 'architecture', label: 'Architecture' },
+  { id: 'traps', label: 'Two traps in the data' },
+  { id: 'evaluation', label: 'Evaluation' },
+  { id: 'calibration', label: 'The calibration that didn’t help' },
+  { id: 'answer', label: 'Explaining an answer' },
+  { id: 'advisor', label: 'An advisor without a language model' },
+  { id: 'limits', label: 'Limits' },
+  { id: 'reproduce', label: 'Reproduce' },
+];
+const leak = `# Measured at scrape time, after the outcome is known. Full-set only.
+LEAKY_COLUMNS = ["funding_total_usd", "funding_rounds", "last_funding_at"]
+
+CLEAN_NUMERIC_FEATURES = ["founded_year", "time_to_first_funding_days"]
+CLEAN_CATEGORICAL_FEATURES = ["country_code", "region", "primary_category"]`;
+---
+<CaseStudy
+  title="Startup Success Predictor"
+  dek="Estimates whether a startup will be acquired or go public, from what was known at the start. The hard part was finding out which columns weren't."
+  description="A calibrated gradient-boosting model on 13,334 Crunchbase companies with a time-based split. Funding columns recorded after the outcome inflated the AUC, so the deployed app runs without them."
+  year="2026"
+  status="Live Streamlit app. The API runs locally and in tests."
+  stack={['Python', 'scikit-learn', 'SHAP', 'pandas', 'FastAPI', 'Streamlit', 'Plotly', 'pytest', 'GitHub Actions']}
+  links={[
+    { label: 'Live app', href: liveApp },
+    { label: 'Run the model here', href: '/playground/#startup' },
+    { label: 'Code', href: 'https://github.com/Avnish1505/startup-success-predictor' },
+  ]}
+  sources={sources}
+  toc={toc}
+  ogImage="/og/startup.png"
+>
+  <h2 id="what">What it does</h2>
+  <p>
+    You enter when a company was founded, how long it took to raise money, where it is and what it does. The app returns a
+    probability that the company was later acquired or went public, a confidence interval, the inputs that moved the answer and how the
+    company compares with the ones it was trained on. If the probability is under a level you set, it declines to make a call.
+  </p>
+  <Shot src={result} alt="The app's result: a calibrated probability of 63.8 percent with a 90 percent interval of 61.4 to 70.4, marked insufficient confidence, a bar chart of contributions and a gauge against the training average.">
+    A real answer from the app, running at the linked commit. The user asked for at least 65%, so it abstains at 63.8%.
+  </Shot>
+
+  <h2 id="architecture">Architecture</h2>
+  <p>One pipeline prepares the data and trains the models. A web app and an API read the same saved files. Press a part for the details.</p>
+  <Explorer system="startup" />
+
+  <h2 id="traps">Two traps in the data</h2>
+  <p>
+    The data is a Crunchbase snapshot from late 2015 with <Claim id="sp.raw" /> companies. It's easy to get a good score on it for the
+    wrong reasons.
+  </p>
+  <h3>Companies that haven't finished</h3>
+  <p>
+    Most of the companies were still operating, which is neither success nor failure. Counting them as failures teaches the model that
+    young companies fail. I dropped them, which leaves <Claim id="sp.rows" /> with a known outcome.
+  </p>
+  <h3>Columns from the future</h3>
+  <p>
+    Total funding, number of rounds and the last funding date look like ordinary inputs. They were recorded when the data was scraped,
+    after the outcome was known. An acquired company's total can include money raised because of the acquisition. At the moment you would
+    want a prediction, nobody has those numbers.
+  </p>
+  <CodeBlock code={leak} label="src/data/schema.py" del={[2]} />
+  <Correction>
+    <Claim id="sp.auc.full" slot="was" />
+    <Claim id="sp.auc.clean" slot="now" />
+    Test AUC with and without the three columns. The app and the API use the lower one by default, and the leaky model stays available as
+    a labelled demonstration.
+  </Correction>
+  <p>
+    You can <a href="/playground/#startup">run both models side by side</a> and watch only the leaky one react to funding.
+  </p>
+
+  <h2 id="evaluation">Evaluation</h2>
+  <p>
+    I split by time. The models learn from <Claim id="sp.train" /> older companies and are tested on <Claim id="sp.test" /> newer ones, because
+    the job is to judge companies they have never met. Every model goes through the same preparation, fitted on the training part only.
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th scope="col">Model</th><th scope="col">AUC with the leak</th><th scope="col">AUC without it</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Always the same answer</th><td>0.5</td><td>0.5</td></tr>
+        <tr><th scope="row">Logistic regression</th><td class="lose"><Claim id="sp.lr.full" /></td><td><Claim id="sp.lr.clean" /></td></tr>
+        <tr><th scope="row">Boosted trees</th><td class="lose"><Claim id="sp.auc.full" /></td><td><Claim id="sp.auc.clean" /></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Two things stand out. Both families lose three to five points without the leak. And logistic regression does as well as the trees, or
+    slightly better. With five inputs there isn't much for a bigger model to find.
+  </p>
+
+  <h2 id="calibration">The calibration that didn't help</h2>
+  <p>
+    A probability should mean what it says: of all the companies given 70%, about 70 in 100 should succeed. I fitted an isotonic
+    calibration on <Claim id="sp.calib.n" /> companies that neither the trees nor the test had seen.
+  </p>
+  <p>
+    It made things slightly worse. On the leaky model the Brier score, where lower is better, went from <Claim id="sp.brier.before" /> to <Claim id="sp.brier.after" />. Boosted
+    trees trained on log-loss are often close to calibrated already, and a flexible correction fitted on two thousand rows can add more
+    noise than it removes. The repository shows both curves, not only the better one.
+  </p>
+
+  <h2 id="answer">Explaining an answer</h2>
+  <p>
+    Each prediction comes with SHAP values, which split the score among the inputs, and a chart of how the answer would change if one
+    input were different. They explain the raw score and not the calibrated one, and the app says so next to the chart.
+  </p>
+  <Shot src={form} alt="The app's input form: founding date, funding dates, funding amount, number of rounds, country, region, category and the confidence threshold.">
+    The input form. The funding fields are there for the demonstration, and a note says that the clean model ignores them.
+  </Shot>
+
+  <h2 id="advisor">An advisor without a language model</h2>
+  <p>
+    The first advisor sent the question to Gemini with nothing to ground it. I replaced it with two local layers: facts computed from the
+    user's own prediction, and passages retrieved from six sourced documents. An embedding model would have needed <Claim id="sp.embed" /> of
+    memory by itself, which the free host doesn't have room for, so retrieval is TF-IDF with a reranking step for variety.
+  </p>
+  <p>
+    On 20 questions I wrote by hand, the right passage is in the top three for <Claim id="sp.r3" /> of the answerable ones and in the top five
+    for <Claim id="sp.r5" />. The first version <a href="/logs/the-search-that-scored-zero/">scored every passage zero</a>. The step that would turn
+    passages into written answers is left unbuilt, and the app shows the passages themselves.
+  </p>
+
+  <h2 id="limits">Limits</h2>
+  <ul>
+    <li><strong>The data ends in 2015.</strong> Nothing here has been checked on companies from the 2020s.</li>
+    <li><strong>Failures are under-reported.</strong> Companies that quietly stop often keep their old status, so the success rate in the data is too high.</li>
+    <li><strong>Times change.</strong> <Claim id="sp.base.train" /> of the training companies succeeded and <Claim id="sp.base.test" /> of the newer test companies. Read the output as a ranking.</li>
+    <li><strong>It's mostly American.</strong> <Claim id="sp.usa" /> of the companies with a country are in the US.</li>
+    <li><strong>Important things are missing.</strong> The data says nothing about the investors, the product or its customers.</li>
+    <li>It's an experiment, not investment advice.</li>
+  </ul>
+
+  <h2 id="reproduce">Reproduce</h2>
+  <p>The trained models are in the repository, so the app runs without downloading the data. <Claim id="sp.tests" /> tests pass at the linked commit.</p>
+  <CodeBlock lang="bash" label="terminal" code={`git clone https://github.com/Avnish1505/startup-success-predictor
+cd startup-success-predictor
+pip install -r requirements.txt -r requirements-dev.txt
+pytest
+streamlit run app.py        # the app
+uvicorn api:app --reload    # the API, with docs at /docs`} />
+</CaseStudy>

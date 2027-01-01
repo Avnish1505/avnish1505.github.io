@@ -142,11 +142,9 @@ const cells = [
     gap: 6px;
   }
   .ax {
-    font-family: var(--hand);
-    font-weight: 700;
-    font-size: 1.05rem;
-    line-height: 1;
-    color: var(--text-faint);
+    font-size: 0.86rem;
+    line-height: 1.1;
+    color: var(--text-dim);
     text-align: center;
   }
   .ax-top { grid-column: 2; grid-row: 1; }
@@ -167,24 +165,24 @@ const cells = [
     display: grid;
     gap: 6px;
     padding: 10px;
-    border-radius: 10px;
+    border-radius: var(--radius);
     border: 1px solid var(--line-strong);
     background: var(--bg);
   }
-  .cell.good { border-color: color-mix(in srgb, var(--mint) 55%, transparent); }
-  .cell.bad { border-color: color-mix(in srgb, var(--rose) 55%, transparent); }
+  .cell.good { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .cell.bad { border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
   .cell-name {
-    font-size: 0.8rem;
+    font-size: 0.84rem;
     line-height: 1.2;
     color: var(--text-dim);
   }
   .cell-name b {
     font-family: var(--mono);
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     color: var(--text);
   }
-  .good .cell-name b { color: var(--mint); }
-  .bad .cell-name b { color: var(--rose); }
+  .good .cell-name b { color: var(--accent); }
+  .bad .cell-name b { color: var(--bad); }
   .stepper {
     display: grid;
     grid-template-columns: 1.9rem 1fr 1.9rem;
@@ -197,7 +195,7 @@ const cells = [
     border: 1px solid var(--line-strong);
     background: transparent;
     color: var(--text-dim);
-    font: 600 1rem/1 var(--serif);
+    font: 600 1rem/1 var(--sans);
     cursor: pointer;
   }
   .step:hover {
@@ -208,12 +206,12 @@ const cells = [
     width: 100%;
     min-width: 0;
     text-align: center;
-    font: 600 1.25rem/1.2 var(--serif);
+    font: 600 1.25rem/1.2 var(--sans);
     font-variant-numeric: tabular-nums;
     color: var(--text);
     background: transparent;
     border: 0;
-    border-bottom: 1px dashed var(--line-strong);
+    border-bottom: 1px solid var(--line);
     padding: 2px 0;
     -moz-appearance: textfield;
     appearance: textfield;
@@ -231,7 +229,7 @@ const cells = [
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    font-weight: 650;
+    font-weight: 600;
   }
   .meter-head output {
     font-variant-numeric: tabular-nums;
@@ -252,14 +250,14 @@ const cells = [
     bottom: 0;
     left: 0;
     width: 0;
-    background: var(--sky);
+    background: var(--accent);
     transition: left 180ms ease, width 180ms ease;
   }
   .mcc .fill {
-    background: var(--yellow);
+    background: var(--accent);
   }
   .mcc .fill.neg {
-    background: var(--rose);
+    background: var(--bad);
   }
   .zero {
     position: absolute;
@@ -273,7 +271,7 @@ const cells = [
   .scale {
     display: flex;
     justify-content: space-between;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     color: var(--text-faint);
     font-variant-numeric: tabular-nums;
   }
@@ -286,20 +284,19 @@ const cells = [
   }
   .verdict {
     margin: 0;
-    font-family: var(--hand);
-    font-weight: 700;
-    font-size: 1.3rem;
-    line-height: 1.15;
-    color: var(--yellow);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.45;
+    color: var(--text);
   }
   .formula {
     margin-top: 16px;
     padding-top: 10px;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line);
     overflow-x: auto;
   }
-  .formula :global(.m-good) { color: var(--mint); }
-  .formula :global(.m-bad) { color: var(--rose); }
+  .formula :global(.m-good) { color: var(--accent); }
+  .formula :global(.m-bad) { color: var(--bad); }
   .live {
     color: var(--text-dim);
     font-size: 0.98em;

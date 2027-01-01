@@ -1,198 +1,331 @@
 ---
 import { Image, getImage } from 'astro:assets';
+import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Claim from '../components/Claim.astro';
 import ContactLinks from '../components/ContactLinks.astro';
-import MccChart from '../components/MccChart.astro';
+import Correction from '../components/Correction.astro';
 import ConsoleClip from '../components/ConsoleClip.astro';
+import FalseAlarms from '../components/FalseAlarms.astro';
+import Shot from '../components/Shot.astro';
+import SplitChart from '../components/SplitChart.astro';
 import SpotTheBug from '../components/SpotTheBug.astro';
 import photo from '../assets/avnish.jpg';
+import startupShot from '../assets/shots/startup-result.png';
+import forgeShot from '../assets/shots/neuralforge-cached.png';
 import { site } from '../site.config';
-import { papers, posts, post } from '../data/content';
-import type { ClaimId } from '../data/claims';
+import { building, expertise, liveApp, more, papers, post } from '../data/content';
 
 const origin = Astro.site ?? new URL('http://localhost:4321');
 const avatar = await getImage({ src: photo, width: 480, format: 'jpg' });
+const logs = (await getCollection('logs')).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
+const day = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: site.name,
+  jobTitle: site.role,
   url: origin.href,
   image: new URL(avatar.src, origin).href,
   email: `mailto:${site.email}`,
   description: site.description,
   affiliation: { '@type': 'CollegeOrUniversity', name: site.school },
   address: { '@type': 'PostalAddress', addressLocality: 'Lucknow', addressCountry: 'IN' },
-  knowsAbout: ['LLM evaluation', 'Benchmarks', 'Static analysis', 'Verification of AI-generated code', 'Constraint solving', 'Medical image classification', 'Conformal prediction', 'Recommender systems'],
+  knowsAbout: ['Machine learning', 'Deep learning', 'LLM evaluation', 'Retrieval', 'Agentic systems', 'Backend engineering', 'Static analysis', 'Constraint solving', 'Conformal prediction', 'Recommender systems'],
   sameAs: [site.github, site.linkedin],
 };
-
-// Below the two featured projects: one line and one number each.
-const more: { href: string; name: string; line: string; num: ClaimId[]; unit: string; vs?: ClaimId; links: { label: string; href: string }[] }[] = [
-  {
-    href: '/work/cancer-fusion/', name: 'Cancer Fusion AI',
-    line: "A skin-lesion classifier that dropped on someone else's test set, and the rebuild that fixed it.",
-    num: ['cf2.v1.awayBA', 'cf2.v2.awayBA'], unit: 'balanced accuracy, ISIC 2018',
-    links: [{ label: 'Code', href: 'https://github.com/Avnish1505/cancer-fusion-ai' }, { label: 'Write-up', href: post('cancerFusion').href }],
-  },
-  {
-    href: '/work/cinemind/', name: 'CineMind',
-    line: 'A film recommender whose best score was a leak. I retracted it and measured again on real ratings.',
-    num: ['cm.model'], unit: 'Recall@10, baseline', vs: 'cm.knn',
-    links: [{ label: 'Code', href: 'https://github.com/Avnish1505/cinemind-ai' }],
-  },
-  {
-    href: '/work/integrity-analyzer/', name: 'Integrity Analyzer',
-    line: 'The tool at the top of this page. It finds safety checks that AI-written code defines and never calls.',
-    num: ['iia.mcc'], unit: 'MCC, small benchmark',
-    links: [{ label: 'Preprint', href: papers.iia.pdf }, { label: 'Code', href: papers.iia.code }],
-  },
-  {
-    href: 'https://github.com/Avnish1505/agentgrade', name: 'AgentGrade',
-    line: 'A Salesforce Agentforce agent, tested from outside. Its return-window check validates and never executes.',
-    num: ['ag.sessions'], unit: 'test sessions',
-    links: [],
-  },
-];
-
-const tools: { area: string; what: string; where: { label: string; href: string }[] }[] = [
-  { area: 'LLM evaluation', what: 'LLM-as-judge baselines, calibration, pre-registered tests, bootstrap intervals', where: [{ label: 'OmitBench', href: '/work/omitbench/' }, { label: 'AegisOps', href: '/work/aegisops/' }] },
-  { area: 'Machine learning', what: 'PyTorch, timm, scikit-learn, two-tower retrieval, conformal prediction, out-of-distribution detection', where: [{ label: 'Cancer Fusion', href: '/work/cancer-fusion/' }, { label: 'CineMind', href: '/work/cinemind/' }] },
-  { area: 'Program analysis', what: 'Python AST, mutation testing, CI gates on GitHub Actions', where: [{ label: 'OmitBench', href: '/work/omitbench/' }, { label: 'Integrity Analyzer', href: '/work/integrity-analyzer/' }] },
-  { area: 'Backend and systems', what: 'FastAPI, PostgreSQL and PostGIS, OR-Tools, OpenTelemetry, Docker, React, TypeScript, Playwright', where: [{ label: 'AegisOps', href: '/work/aegisops/' }] },
-];
 ---
 <Base jsonLd={jsonLd}>
-  <section class="hero">
+  <section class="hero" aria-labelledby="headline">
     <div class="intro">
-      <div class="who">
-        <figure class="polaroid">
-          <Image
-            src={photo}
-            alt="Portrait of Avnish Singh"
-            widths={[92, 184, 276]}
-            sizes="92px"
-            loading="eager"
-          />
-        </figure>
-        <p class="hello hand">Hi, I'm Avnish Singh.</p>
-      </div>
-      <h1>{site.headline}</h1>
-      <p>
-        I build benchmarks and deterministic checks for AI systems, because output can pass every test and still be wrong. I'm a
-        final-year computer science student in {site.city}, graduating in {site.graduation}, looking for AI/ML engineering
-        internships and entry-level roles.
+      <p class="who">
+        <Image src={photo} alt="" widths={[56, 112, 168]} sizes="56px" loading="eager" />
+        <span><strong>{site.name}</strong><br />{site.role}</span>
       </p>
+      <h1 id="headline">{site.headline}</h1>
+      <p class="lede">
+        Machine learning models, the retrieval and APIs around them, the interface on top, and the evaluation that shows whether any of it
+        works beyond the demo.
+      </p>
+      <p class="areas">Machine learning, deep learning, LLM systems, agentic AI, backend</p>
       <p class="cta">
-        <a class="btn solid" href="/resume.pdf">Résumé (PDF)</a>
-        <a class="btn" href="#work">See the work</a>
+        <a class="btn solid" href="#projects">View projects</a>
+        <a class="btn" href={site.resume}>Download résumé</a>
+        <a class="btn" href="#contact">Contact me</a>
       </p>
       <ContactLinks resume={false} />
     </div>
     <SpotTheBug />
   </section>
 
-  <section id="work" class="section first" aria-labelledby="work-heading">
-    <h2 id="work-heading">Selected work</h2>
-    <p class="evidence">Hover a highlighted number to see where it came from, or click it to check.</p>
+  <section id="projects" class="band" aria-labelledby="projects-heading">
+    <div class="band-head">
+      <h2 id="projects-heading">Featured projects</h2>
+      <p>Most of them show the first result I believed, and what was left after I tested it properly.</p>
+    </div>
 
-    <article class="feature" id="omitbench">
+    <article class="project" id="cancer-fusion">
       <div class="text">
-        <h3><a href="/work/omitbench/">OmitBench</a></h3>
-        <p>
-          A benchmark for what coding agents leave out of a patch without saying so. My own detector beat grep and a reasoning LLM, and
-          lost to a mid-tier LLM judge. I published the loss.
-        </p>
-        <p class="stack">Python, AST analysis, mutation testing, LLM judges, GitHub Actions</p>
+        <h3><a href="/work/cancer-fusion/">Cancer Fusion AI</a></h3>
+        <p>A PyTorch classifier for skin lesions that combines a dermatoscope photo with age, sex and body site.</p>
+        <Correction>
+          <Claim id="cf2.v1.awayBA" slot="was" />
+          <Claim id="cf2.v2.awayBA" slot="now" />
+          Balanced accuracy on 1,511 images from outside its own dataset. Version 1 lost seven points there, so I rebuilt it. A research
+          prototype, not a diagnostic tool.
+        </Correction>
+        <p class="tech">Computer vision. PyTorch, timm, conformal prediction, FastAPI, React</p>
         <ul class="links">
-          <li><a href="/work/omitbench/">Case study</a></li>
-          <li><a href="/try/?case=absent">Live demo</a></li>
-          <li><a href="https://github.com/Avnish1505/Omitbench">Code</a></li>
-          <li><a href={post('omitbench').href}>Write-up</a></li>
+          <li><a href="/work/cancer-fusion/">Case study<span class="sr-only">: Cancer Fusion AI</span></a></li>
+          <li><a href="/playground/#threshold">Move its threshold</a></li>
+          <li><a href="https://github.com/Avnish1505/cancer-fusion-ai">Code<span class="sr-only">: Cancer Fusion AI</span></a></li>
+          <li><a href={post('cancerFusion').href}>Write-up<span class="sr-only">: Cancer Fusion AI</span></a></li>
         </ul>
       </div>
-      <MccChart />
+      <FalseAlarms />
     </article>
 
-    <article class="feature" id="aegisops">
+    <article class="project" id="aegisops">
       <div class="text">
         <h3><a href="/work/aegisops/">AegisOps</a></h3>
         <p>
-          Response planning for a fictional flood on real Lucknow roads. A solver assigns every unit,
-          <Claim id="ae.verifier.checks" /> checks gate the plan, and a second person has to approve it. The checks caught
-          <Claim id="ae.fi.faults" /> faults I injected.
+          Plans the response to a fictional flood on real Lucknow roads. A solver assigns every unit,
+          <Claim id="ae.verifier.checks" /> checks gate the plan, and a second person has to approve it.
         </p>
-        <p class="caveat">The step where a model reads reports has only run on mock output, so I claim nothing about its accuracy.</p>
-        <p class="stack">Python, OR-Tools, OSRM, FastAPI, PostGIS, OpenTelemetry, React, Docker</p>
+        <Correction words>
+          <Fragment slot="was">A language model writes the plan</Fragment>
+          <Fragment slot="now">A solver writes it</Fragment>
+          Nothing guaranteed that the model's units existed or were free. Its job is now to read reports and draft text, and that part
+          has only run on mock output.
+        </Correction>
+        <p class="tech">Decision support. Python, OR-Tools, OSRM, FastAPI, PostGIS, React, Docker</p>
         <ul class="links">
-          <li><a href="/work/aegisops/">Case study</a></li>
-          <li><a href="https://github.com/Avnish1505/aegisops-ai">Code</a></li>
-          <li><a href={post('aegisops').href}>Write-up</a></li>
+          <li><a href="/work/aegisops/">Case study<span class="sr-only">: AegisOps</span></a></li>
+          <li><a href="/architecture/#aegisops">Architecture<span class="sr-only">: AegisOps</span></a></li>
+          <li><a href="https://github.com/Avnish1505/aegisops-ai">Code<span class="sr-only">: AegisOps</span></a></li>
+          <li><a href={post('aegisops').href}>Write-up<span class="sr-only">: AegisOps</span></a></li>
         </ul>
       </div>
       <ConsoleClip />
     </article>
 
-    <ul class="more">
-      {more.map((p) => (
-        <li>
-          <h3><a href={p.href}>{p.name}</a></h3>
-          <p class="m-line">
-            {p.line}
-            {p.links.length > 0 && <span class="m-links">{p.links.map((l) => <a href={l.href} aria-label={`${l.label}: ${p.name}`}>{l.label}</a>)}</span>}
-          </p>
-          <p class="m-num">
-            <span class="m-val">{p.num.map((id, i) => <>{i > 0 && ' → '}<Claim id={id} /></>)}</span>
-            <span class="m-unit">{p.unit}{p.vs && <>{' '}<Claim id={p.vs} /></>}</span>
-          </p>
-        </li>
-      ))}
-    </ul>
+    <article class="project" id="omitbench">
+      <div class="text">
+        <h3><a href="/work/omitbench/">OmitBench</a></h3>
+        <p>A benchmark that breaks real commits on purpose, then asks which tools notice what an AI coding agent left out.</p>
+        <Correction words>
+          <Fragment slot="was">An LLM judge beats my detector</Fragment>
+          <Fragment slot="now">Only on test code</Fragment>
+          That was the headline for four months. Then I split the results by kind of code, and on library code neither one clearly wins.
+        </Correction>
+        <p class="tech">LLM evaluation. Python, AST analysis, mutation testing, LLM judges, GitHub Actions</p>
+        <ul class="links">
+          <li><a href="/work/omitbench/">Case study<span class="sr-only">: OmitBench</span></a></li>
+          <li><a href="/try/">Run the detector</a></li>
+          <li><a href="https://github.com/Avnish1505/Omitbench">Code<span class="sr-only">: OmitBench</span></a></li>
+          <li><a href={post('omitbench').href}>Write-up<span class="sr-only">: OmitBench</span></a></li>
+        </ul>
+      </div>
+      <SplitChart />
+    </article>
+
+    <article class="project" id="startup">
+      <div class="text">
+        <h3><a href="/work/startup-success-predictor/">Startup Success Predictor</a></h3>
+        <p>Estimates whether a startup will be acquired or go public, and explains every answer. Live app, API and a browser version.</p>
+        <Correction>
+          <Claim id="sp.auc.full" slot="was" />
+          <Claim id="sp.auc.clean" slot="now" />
+          AUC on companies newer than any it trained on. The higher score used funding totals recorded after the outcome was known, so
+          the app runs on the lower one.
+        </Correction>
+        <p class="tech">Applied machine learning. scikit-learn, SHAP, TF-IDF retrieval, FastAPI, Streamlit</p>
+        <ul class="links">
+          <li><a href="/work/startup-success-predictor/">Case study<span class="sr-only">: Startup Success Predictor</span></a></li>
+          <li><a href="/playground/#startup">Run the model here</a></li>
+          <li><a href={liveApp}>Live app</a></li>
+          <li><a href="https://github.com/Avnish1505/startup-success-predictor">Code<span class="sr-only">: Startup Success Predictor</span></a></li>
+        </ul>
+      </div>
+      <Shot src={startupShot} alt="The app's result for one startup: a calibrated probability of 63.8 percent with its confidence interval, marked as insufficient confidence, above a bar chart of what pushed it up or down.">
+        The real app. At 63.8% it is under the confidence the user asked for, so it declines to call it.
+      </Shot>
+    </article>
+
+    <article class="project" id="neural-forge">
+      <div class="text">
+        <h3><a href="/work/neural-forge/">NeuralForge</a></h3>
+        <p>A visual editor for image-generation pipelines. You draw the graph, and a server checks it, runs it and streams the progress.</p>
+        <p class="point">
+          Each output is stored under everything that produced it. Change one setting, and only that node and the ones after it run again.
+        </p>
+        <p class="tech">Full-stack AI tooling. React Flow, Zustand, FastAPI, WebSockets, PyTorch, Diffusers</p>
+        <ul class="links">
+          <li><a href="/work/neural-forge/">Case study<span class="sr-only">: NeuralForge</span></a></li>
+          <li><a href="/architecture/#neural-forge">Architecture<span class="sr-only">: NeuralForge</span></a></li>
+          <li><a href="https://github.com/Avnish1505/neural-forge">Code<span class="sr-only">: NeuralForge</span></a></li>
+        </ul>
+      </div>
+      <Shot src={forgeShot} alt="The NeuralForge editor after a second run of a three-node pipeline. The first node is marked cached and the other two are marked success, with the output image in the preview panel.">
+        A second run after changing only the upscaler. The first node is marked "cached" and wasn't repeated.
+      </Shot>
+    </article>
+
+    <div class="more">
+      <h3>More projects</h3>
+      <ul>
+        {more.map((p) => (
+          <li>
+            <p class="m-name"><a href={p.href}>{p.name}</a></p>
+            <p class="m-line">{p.line} {p.links.map((l) => <a class="m-link" href={l.href}>{l.label}<span class="sr-only">: {p.name}</span></a>)}</p>
+            {p.was && p.now && (
+              <p class="m-fix">
+                <span><span class="sr-only">First result </span><del><Claim id={p.was} /></del> <span class="sr-only">what held up </span><Claim id={p.now} /></span>
+                <span class="m-unit">{p.unit}</span>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   </section>
 
-  <section class="section" aria-labelledby="tools-heading">
-    <h2 id="tools-heading">What I work with</h2>
-    <dl class="tools">
-      {tools.map((t) => (
+  <section class="band" aria-labelledby="inside-heading">
+    <div class="band-head">
+      <h2 id="inside-heading">Look inside</h2>
+      <p>Two pages for anyone who would rather check than read.</p>
+    </div>
+    <div class="inside">
+      <a href="/architecture/">
+        <h3>Architecture explorer</h3>
+        <p>Six systems as diagrams you can click. Every part says what it does, why it is built that way and where it fails, and opens the line of code.</p>
+      </a>
+      <a href="/playground/">
+        <h3>Machine learning playground</h3>
+        <p>Run a model I trained in your browser, move the decision threshold on 1,511 real predictions, or try to fool my code checkers.</p>
+      </a>
+    </div>
+  </section>
+
+  <section id="expertise" class="band" aria-labelledby="expertise-heading">
+    <div class="band-head">
+      <h2 id="expertise-heading">Technical expertise</h2>
+      <p>Only what I have built with. Each row links to where the code can be read.</p>
+    </div>
+    <dl class="table">
+      {expertise.map((t) => (
         <div>
           <dt>{t.area}</dt>
-          <dd>{t.what}<span class="where">Used in {t.where.map((w, i) => <>{i > 0 && ' and '}<a href={w.href}>{w.label}</a></>)}</span></dd>
+          <dd>{t.what}</dd>
+          <dd class="where">{t.where.map((w, i) => <>{i > 0 && ', '}<a href={w.href}>{w.label}</a></>)}</dd>
         </div>
       ))}
     </dl>
   </section>
 
-  <section class="section" aria-labelledby="writing-heading">
-    <h2 id="writing-heading">Writing and research</h2>
-    <ul class="entries">
-      {posts.map((post) => (
-        <li>
-          <a class="entry-title" href={post.href}>{post.title}</a>
-          <span class="muted">{post.date}</span>
-        </li>
-      ))}
-      <li>
-        <a class="entry-title" href={papers.iia.pdf}>{papers.iia.title}</a>
-        <span class="muted">{papers.iia.venue}</span>
-      </li>
-      <li>
-        <a class="entry-title" href={papers.law.pdf}>{papers.law.title}</a>
-        <span class="muted">With Arya Pratap Singh. {papers.law.venue}</span>
-      </li>
-    </ul>
+  <section id="background" class="band" aria-labelledby="background-heading">
+    <div class="band-head">
+      <h2 id="background-heading">Background</h2>
+      <p>Final-year student in {site.city}, graduating in {site.graduation}.</p>
+    </div>
+    <dl class="table">
+      <div>
+        <dt>Education</dt>
+        <dd>B.Tech in Computer Science and Engineering, {site.school}, Lucknow. My focus is AI and machine learning.</dd>
+        <dd class="where">2023 to {site.graduation}</dd>
+      </div>
+      <div>
+        <dt>Independent engineering</dt>
+        <dd>Eight public projects that I designed, built and tested myself, using AI coding assistants whose work I review. The code and the known limits of each are on GitHub.</dd>
+        <dd class="where"><a href={site.github}>GitHub profile</a></dd>
+      </div>
+      <div>
+        <dt>Open to</dt>
+        <dd>AI/ML engineering internships and entry-level roles, in India, remote, Japan, Europe, the US or Canada. I'm eligible to work in India and happy to relocate.</dd>
+        <dd class="where"><a href={site.resume}>Résumé (PDF)</a></dd>
+      </div>
+    </dl>
   </section>
 
-  <section class="section hire" aria-labelledby="hire-heading">
-    <h2 id="hire-heading">Hiring?</h2>
-    <p>
-      I'm open to AI/ML engineering internships and entry-level roles in India, remote, Japan, Europe, the US or Canada.
-      I'm eligible to work in India and happy to relocate.
-    </p>
-    <p class="cta">
-      <a class="btn solid" href={`mailto:${site.email}`}>{site.email}</a>
-      <a class="btn" href="/resume.pdf">Résumé (PDF)</a>
-    </p>
+  <section id="research" class="band" aria-labelledby="research-heading">
+    <div class="band-head">
+      <h2 id="research-heading">Research</h2>
+      <p>One preprint of my own and one co-authored paper. <a href="/research/">Abstracts and what I contributed</a>.</p>
+    </div>
+    <dl class="table papers">
+      <div>
+        <dt><a href={papers.iia.pdf}>{papers.iia.title}</a></dt>
+        <dd>A static check for safety code that AI assistants write and never connect, scored on 15 hand-built scenarios.</dd>
+        <dd class="where">{papers.iia.venue}</dd>
+      </div>
+      <div>
+        <dt><a href={papers.law.pdf}>{papers.law.title}</a></dt>
+        <dd>A comparison of AI governance in the EU, the US and India. With Arya Pratap Singh.</dd>
+        <dd class="where">{papers.law.venue}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section id="logs" class="band" aria-labelledby="logs-heading">
+    <div class="band-head">
+      <h2 id="logs-heading">Build logs</h2>
+      <p>What broke, how I found it and what I'd do differently. <a href="/logs/">All logs</a>.</p>
+    </div>
+    <div class="logs">
+      <ul>
+        {logs.map((l) => (
+          <li>
+            <h3><a href={`/logs/${l.id}/`}>{l.data.title}</a></h3>
+            <p>{l.data.summary}</p>
+            <p class="when">{l.data.project}, <time datetime={l.data.date.toISOString().slice(0, 10)}>{day(l.data.date)}</time></p>
+          </li>
+        ))}
+      </ul>
+      <aside class="now" aria-labelledby="now-heading">
+        <h3 id="now-heading">Currently building</h3>
+        <p><strong>{building.title}</strong></p>
+        <p>
+          A pilot on OmitBench. The plain model, with no extra instructions, already caught <Claim id="ob.pilot.caught" /> planted
+          omissions, so the test had no room to show a difference and stopped by its own rule. The next version needs harder cases.
+        </p>
+        <p class="when">As of {building.date}</p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="about" class="band" aria-labelledby="about-heading">
+    <div class="about">
+      <Image src={photo} alt="Portrait of Avnish Singh" widths={[200, 400, 600]} sizes="(min-width: 60rem) 220px, 140px" />
+      <div>
+        <h2 id="about-heading">About</h2>
+        <p>
+          I like the part of AI engineering where you have to prove the thing works. I decide on the metric and the bar before I run an
+          experiment, and I keep the result when it goes against me.
+        </p>
+        <p>
+          I live in Lucknow, and I speak Hindi and English. Away from work I play chess and write poetry as Anand Avnish, and I've
+          just started learning Japanese.
+        </p>
+        <p><a href="/about/">More about how I work</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="band contact" aria-labelledby="contact-heading">
+    <div class="band-head">
+      <h2 id="contact-heading">Contact</h2>
+      <div>
+        <p class="ask-me">If you're hiring, or you think one of these results is wrong, write to me.</p>
+        <p class="mail"><a href={`mailto:${site.email}`}>{site.email}</a> <button type="button" class="btn" id="copy-mail" hidden>Copy address</button></p>
+        <p class="sr-only" id="copied" role="status"></p>
+        <p class="cta">
+          <a class="btn" href={site.linkedin}>LinkedIn</a>
+          <a class="btn" href={site.github}>GitHub</a>
+          <a class="btn" href={site.resume}>Résumé (PDF)</a>
+        </p>
+      </div>
+    </div>
   </section>
 </Base>
 
@@ -201,262 +334,340 @@ const tools: { area: string; what: string; where: { label: string; href: string 
     display: grid;
     gap: 3rem;
   }
-  /* Wide screens: the marked patch sits beside the introduction, past the text column. */
-  @media (min-width: 80rem) {
+  @media (min-width: 62rem) {
     .hero {
-      grid-template-columns: minmax(0, 1fr) 26rem;
-      gap: 3.25rem;
-      margin-right: -13rem;
-    }
-    .feature {
-      grid-template-columns: 18.5rem minmax(0, 1fr);
-      gap: 3rem;
-      margin-right: -13rem;
-    }
-    .more {
-      margin-right: -13rem;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      gap: 4.5rem;
+      align-items: start;
     }
     /* Level with the headline, and fixed there so nothing moves when the answer opens. */
     .hero :global(.spot) {
-      margin-top: 1.2rem;
+      margin-top: 5.2rem;
     }
-  }
-  .hero :global(.spot) {
-    max-width: 30rem;
-    min-width: 0;
   }
   .who {
     display: flex;
     align-items: center;
-    gap: 1.2rem;
-    margin-bottom: 1.3rem;
+    gap: 14px;
+    margin-bottom: 1.6rem;
+    line-height: 1.35;
+    color: var(--text-dim);
   }
-  .hello {
-    font-size: 1.85rem;
-    color: var(--yellow);
-    margin: 0;
-    transform: rotate(-2deg);
-    transform-origin: left;
-    display: inline-block;
+  .who strong {
+    color: var(--text);
+  }
+  .who :global(img) {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border-radius: var(--radius);
   }
   h1 {
-    font-size: clamp(2.7rem, 1.7rem + 4.4vw, 4.4rem);
+    font-size: clamp(2.6rem, 1.5rem + 4.4vw, 4.4rem);
     line-height: 1;
-    letter-spacing: -0.032em;
-    font-weight: 750;
-    max-width: 11ch;
-    margin-bottom: 1.5rem;
+    letter-spacing: -0.045em;
+    max-width: 12ch;
   }
-  .intro p {
-    max-width: 58ch;
-  }
-  .intro :global(.links) {
-    margin-top: 1.3rem;
-  }
-  .polaroid {
-    flex: none;
-    margin: 0;
-    padding: 6px 6px 9px;
-    background: #f6f4ec;
-    border-radius: 3px;
-    box-shadow: var(--shadow);
-    transform: rotate(-3deg);
-    position: relative;
-  }
-  .polaroid::before {
-    content: '';
-    position: absolute;
-    top: -8px;
-    left: 50%;
-    width: 44px;
-    height: 16px;
-    transform: translateX(-50%) rotate(-4deg);
-    background: color-mix(in srgb, var(--yellow) 55%, transparent);
-    opacity: 0.75;
-    border-radius: 2px;
-  }
-  .polaroid :global(img) {
-    width: 84px;
-    height: 84px;
-    object-fit: cover;
-    border-radius: 1px;
-  }
-  .cta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 1.4rem 0 0;
-  }
-  .cta .btn {
-    padding: 13px 18px;
-  }
-  .first {
-    margin-top: clamp(2.75rem, 6vw, 3.75rem);
-  }
-
-  .evidence {
-    margin: 0.4rem 0 2.2rem;
-    font-size: 0.9rem;
+  .lede {
+    margin: 1.6rem 0 0.9rem;
+    font-size: clamp(1.1rem, 1.02rem + 0.35vw, 1.25rem);
     line-height: 1.55;
+    max-width: 46ch;
+  }
+  .areas {
     color: var(--text-dim);
+    max-width: 46ch;
+  }
+  .intro .cta {
+    margin: 1.9rem 0 1.1rem;
+    max-width: none;
   }
 
-  /* Two featured projects: a few words beside the evidence itself. */
-  .feature {
+  .project {
     display: grid;
-    gap: 1.4rem;
-    align-items: start;
-    scroll-margin-top: calc(var(--topbar-h) + 16px);
+    gap: 2rem;
+    padding-block: clamp(2.25rem, 4.5vw, 3.5rem);
+    border-top: 1px solid var(--line);
   }
-  .feature + .feature {
-    margin-top: 3.4rem;
+  .band-head + .project {
+    border-top: 0;
+    padding-top: 0.5rem;
   }
-  .feature > :global(*) {
-    min-width: 0;
+  @media (min-width: 62rem) {
+    .project {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 4rem;
+      align-items: start;
+    }
   }
-  .feature > :global(.fig) {
-    margin: 0;
-  }
-  .feature h3 {
-    font-size: 1.7rem;
+  .project h3 {
+    font-size: clamp(1.5rem, 1.35rem + 0.6vw, 1.8rem);
+    letter-spacing: -0.028em;
     margin-bottom: 0.6rem;
   }
-  .feature h3 a,
-  .more h3 a {
-    color: var(--text);
-    text-decoration-color: var(--line-strong);
+  .project h3 a,
+  .m-name a,
+  .logs h3 a {
+    text-decoration-color: transparent;
   }
-  .feature h3 a:hover,
-  .more h3 a:hover {
-    text-decoration-color: var(--yellow);
+  .project h3 a:hover,
+  .m-name a:hover,
+  .logs h3 a:hover {
+    text-decoration-color: currentColor;
   }
-  .feature .text p {
-    margin: 0 0 0.8rem;
-    line-height: 1.6;
+  .project :global(.fix) {
+    margin: 1.4rem 0 1.2rem;
   }
-  .feature .text .caveat,
-  .feature .text .stack {
-    font-size: 0.9rem;
-    line-height: 1.5;
+  .project :global(.fig) {
+    margin: 0;
+  }
+  .point {
     color: var(--text-dim);
+  }
+  .tech {
+    font-size: 0.95rem;
+    color: var(--text-dim);
+    margin-bottom: 0.7rem;
   }
 
   .more {
+    padding-top: clamp(2.25rem, 4.5vw, 3.5rem);
+    border-top: 1px solid var(--line);
+  }
+  .more h3 {
+    margin-bottom: 1rem;
+  }
+  .more ul {
     list-style: none;
-    margin-top: 3.4rem;
-    margin-bottom: 0;
+    margin: 0;
     padding: 0;
-    border-top: 1px solid var(--line-strong);
   }
   .more li {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0.25rem 1.5rem;
+    gap: 0.3rem 2.5rem;
     padding: 1.1rem 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .more h3 {
-    font-size: 1.15rem;
-    margin: 0;
+    border-top: 1px solid var(--line);
   }
   .more p {
     margin: 0;
   }
+  .m-name {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
   .m-line {
-    grid-column: 1;
-    line-height: 1.5;
     color: var(--text-dim);
   }
-  .m-links {
-    white-space: nowrap;
+  .m-link {
+    margin-left: 0.5rem;
+    color: var(--text);
   }
-  .m-links a {
-    margin-left: 0.7rem;
-    font-size: 0.92rem;
+  .m-fix {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
-  .m-num {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    text-align: right;
-    line-height: 1.4;
+  .m-fix del {
+    font-weight: 400;
+    color: var(--text-faint);
+    text-decoration-color: var(--bad);
+    text-decoration-thickness: 2px;
+    margin-right: 0.5rem;
   }
-  .m-val {
-    display: block;
-    font-weight: 650;
-    white-space: nowrap;
+  .m-fix del :global(.claim) {
+    text-decoration-color: transparent;
   }
   .m-unit {
-    font-size: 0.8rem;
-    color: var(--text-faint);
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 400;
+    color: var(--text-dim);
+  }
+  @media (min-width: 62rem) {
+    .more li {
+      grid-template-columns: minmax(0, 2.6fr) minmax(0, 6.4fr) minmax(0, 3fr);
+    }
   }
 
-  .tools {
-    margin: 0;
+  .inside {
     display: grid;
-    gap: 0.9rem;
+    gap: 1.25rem;
   }
-  .tools div {
-    display: grid;
-    grid-template-columns: 11rem 1fr;
-    gap: 0.15rem 1.25rem;
+  .inside a {
+    display: block;
+    padding: 1.5rem;
+    text-decoration: none;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    transition: border-color 120ms;
   }
-  .tools dt {
-    font-weight: 650;
+  .inside a:hover {
+    color: inherit;
+    border-color: var(--accent);
   }
-  .tools dd {
+  .inside h3 {
+    margin-bottom: 0.5rem;
+  }
+  .inside p {
     margin: 0;
-    line-height: 1.55;
+    color: var(--text-dim);
+  }
+  @media (min-width: 48rem) {
+    .inside {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .table {
+    margin: 0;
+  }
+  .table > div {
+    display: grid;
+    gap: 0.25rem 2.5rem;
+    padding: 1.1rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .table > div:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .table dt {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .table dd {
+    margin: 0;
+    color: var(--text-dim);
   }
   .where {
-    display: block;
+    font-size: 0.95rem;
+  }
+  .where a {
+    color: var(--text);
+  }
+  @media (min-width: 62rem) {
+    .table > div {
+      grid-template-columns: minmax(0, 2.6fr) minmax(0, 6.4fr) minmax(0, 3fr);
+    }
+    .papers > div {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+    }
+  }
+
+  .logs {
+    display: grid;
+    gap: 2.5rem 4rem;
+  }
+  .logs ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .logs li {
+    padding: 1.2rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .logs li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .logs h3 {
+    margin-bottom: 0.35rem;
+  }
+  .logs li p {
+    margin: 0;
+    color: var(--text-dim);
+  }
+  .logs .when {
+    margin-top: 0.5rem;
     font-size: 0.9rem;
     color: var(--text-dim);
   }
+  .now {
+    padding: 1.5rem;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    align-self: start;
+  }
+  .now h3 {
+    margin-bottom: 0.9rem;
+  }
+  .now p {
+    margin-bottom: 0.6rem;
+  }
+  .now p:last-child {
+    margin-bottom: 0;
+  }
+  @media (min-width: 62rem) {
+    .logs {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+  }
 
-  .entries {
-    list-style: none;
-    padding: 0;
-    margin: 0;
+  .about {
     display: grid;
-    gap: 1.1rem;
+    gap: 1.5rem 3rem;
+    align-items: start;
   }
-  .entries li {
-    display: grid;
-    gap: 0.15rem;
-    max-width: var(--measure);
+  .about :global(img) {
+    width: 140px;
+    border-radius: var(--radius);
   }
-  .entry-title {
+  .about h2 {
+    margin-bottom: 1rem;
+  }
+  .about p:last-child {
+    margin-bottom: 0;
+  }
+  @media (min-width: 48rem) {
+    .about {
+      grid-template-columns: 220px minmax(0, 1fr);
+    }
+    .about :global(img) {
+      width: 100%;
+    }
+  }
+
+  .contact .band-head {
+    margin-bottom: 0;
+  }
+  .ask-me {
+    font-size: 1.15rem;
+  }
+  .mail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.25rem;
+    margin: 1.25rem 0 1.5rem;
+    font-size: clamp(1.15rem, 0.8rem + 1.7vw, 1.7rem);
     font-weight: 600;
-    line-height: 1.35;
-    color: var(--text);
-    text-decoration-color: var(--line-strong);
+    letter-spacing: -0.025em;
+    max-width: none;
   }
-  .entry-title:hover {
-    text-decoration-color: var(--yellow);
+  .mail a {
+    overflow-wrap: anywhere;
+    text-decoration-color: var(--accent);
   }
-  .entries .muted {
-    font-size: 0.92rem;
-    line-height: 1.5;
-  }
-  @media (max-width: 40rem) {
-    .cta .btn {
-      flex: 1 1 auto;
-      justify-content: center;
-    }
-    .more li {
-      grid-template-columns: 1fr;
-    }
-    .m-num {
-      grid-column: 1;
-      grid-row: auto;
-      text-align: left;
-    }
-    .m-val {
-      display: inline;
-      margin-right: 0.4rem;
-    }
-    .tools div {
-      grid-template-columns: 1fr;
-    }
+  .contact .cta {
+    margin: 0;
   }
 </style>
+
+<script>
+  import { site } from '../site.config';
+  const copy = document.getElementById('copy-mail') as HTMLButtonElement;
+  if (navigator.clipboard) {
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      const note = document.getElementById('copied')!;
+      try {
+        await navigator.clipboard.writeText(site.email);
+        copy.textContent = 'Copied';
+        note.textContent = 'Address copied';
+        setTimeout(() => { copy.textContent = 'Copy address'; }, 2000);
+      } catch {
+        note.textContent = 'Copying was blocked. Select the address instead.';
+      }
+    });
+  }
+</script>

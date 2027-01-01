@@ -4,7 +4,7 @@ import { Code } from 'astro:components';
 interface Props {
   code: string;
   lang?: string;
-  /** A short handwritten label on the tab above the code, e.g. a filename. */
+  /** A short label above the code, e.g. a filename. */
   label?: string;
   /** Lines to mark as added (mint) or removed (rose), 1-based. */
   add?: number[];
@@ -33,42 +33,39 @@ const mark = {
     margin: 1.1rem 0 1.5rem;
   }
   .tab {
-    display: inline-block;
-    font-family: var(--hand);
-    font-weight: 700;
-    font-size: 1.15rem;
-    line-height: 1;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.4;
     color: var(--text-dim);
-    padding: 6px 12px 5px;
-    background: var(--code-bg);
+    padding: 8px 16px;
+    background: var(--bg-raised);
     border: 1px solid var(--line);
     border-bottom: 0;
-    border-radius: 8px 8px 0 0;
-    position: relative;
-    top: 1px;
+    border-radius: var(--radius) var(--radius) 0 0;
   }
   .codeblock :global(pre) {
     margin: 0;
   }
   .tab + :global(pre) {
     border-top-left-radius: 0;
+    border-top-right-radius: 0;
   }
   .codeblock :global(.line) {
     display: inline-block;
-    min-width: 100%;
+    min-width: calc(100% + 32px);
     padding-inline: 16px;
     margin-inline: -16px;
   }
   .codeblock :global(.ln-add) {
-    background: var(--ok-bg);
-    box-shadow: inset 3px 0 0 var(--mint);
+    background: var(--accent-bg);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
   .codeblock :global(.ln-del) {
-    background: var(--no-bg);
-    box-shadow: inset 3px 0 0 var(--rose);
+    background: var(--bad-bg);
+    box-shadow: inset 3px 0 0 var(--bad);
   }
   .codeblock :global(.ln-hot) {
-    background: var(--mark);
-    box-shadow: inset 3px 0 0 var(--yellow);
+    background: var(--accent-bg);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
 </style>

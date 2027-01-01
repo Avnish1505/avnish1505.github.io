@@ -24,7 +24,7 @@ const rows: { name: string; ratio: ClaimId; spec: ClaimId; sens: ClaimId }[] = [
           <span class="gap" />
           {Array.from({ length: per10 }, () => <span class="d fp" />)}
         </div>
-        <p class="ratio"><Claim id={r.ratio} /> <span class="hand">benign per cancer</span></p>
+        <p class="ratio"><Claim id={r.ratio} /> <span class="per">benign per cancer</span></p>
       </div>
     );
   })}
@@ -56,7 +56,7 @@ const rows: { name: string; ratio: ClaimId; spec: ClaimId; sens: ClaimId }[] = [
     gap: 2px 16px;
     align-items: center;
     padding: 10px 0;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line);
   }
   .who {
     grid-column: 1 / -1;
@@ -77,12 +77,12 @@ const rows: { name: string; ratio: ClaimId; spec: ClaimId; sens: ClaimId }[] = [
   }
   .d.tp,
   .legend i.tp {
-    background: var(--mint);
+    background: var(--accent);
   }
   .d.fp,
   .legend i.fp {
     background: transparent;
-    border: 2px solid var(--rose);
+    border: 2px solid var(--bad);
   }
   .gap {
     width: 10px;
@@ -90,13 +90,13 @@ const rows: { name: string; ratio: ClaimId; spec: ClaimId; sens: ClaimId }[] = [
   .ratio {
     margin: 0;
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: 600;
     white-space: nowrap;
   }
-  .ratio .hand {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--text-faint);
+  .ratio .per {
+    font-size: 0.88rem;
+    font-weight: 400;
+    color: var(--text-dim);
   }
   @media (max-width: 34rem) {
     .row {

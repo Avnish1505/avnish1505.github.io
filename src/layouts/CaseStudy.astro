@@ -8,122 +8,118 @@ interface Props {
   dek: string;
   description: string;
   year: string;
+  /** What state the work is in, in plain words. */
+  status: string;
   stack: string[];
   links: { label: string; href: string }[];
-  sources: ClaimId[];
+  sources?: ClaimId[];
   toc: { id: string; label: string }[];
   ogImage?: string;
 }
 
-const { title, dek, description, year, stack, links, sources, toc, ogImage } = Astro.props;
+const { title, dek, description, year, status, stack, links, sources = [], toc, ogImage } = Astro.props;
+const origin = Astro.site ?? new URL('http://localhost:4321');
+const code = links.find((l) => l.label === 'Code')?.href;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: title,
+  description,
+  url: new URL(Astro.url.pathname, origin).href,
+  ...(code && { codeRepository: code }),
+  author: { '@type': 'Person', name: 'Avnish Singh', url: origin.href },
+};
 ---
-<Base title={title} description={description} ogImage={ogImage}>
+<Base title={title} description={description} ogImage={ogImage} jsonLd={jsonLd}>
   <article class="case">
-    <aside class="toc" aria-label="On this page">
-      <nav>
-        <p class="toc-title">On this page</p>
-        <ol>
-          {toc.map((t) => <li><a href={`#${t.id}`}>{t.label}</a></li>)}
-          <li><a href="#sources">Where the numbers come from</a></li>
-        </ol>
-      </nav>
-    </aside>
-
     <header class="case-head">
-      <p class="crumb"><a href="/#work">Selected work</a></p>
-      <p class="year">{year}</p>
+      <p class="crumb"><a href="/#projects">All projects</a></p>
       <h1>{title}</h1>
       <p class="dek">{dek}</p>
       <dl class="facts">
+        <div><dt>Status</dt><dd>{status}</dd></div>
         <div><dt>Built with</dt><dd>{stack.join(', ')}</dd></div>
+        <div><dt>Year</dt><dd>{year}</dd></div>
       </dl>
-      <ul class="links">
-        {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
-      </ul>
+      <p class="cta">
+        {links.map((l, i) => <a class:list={['btn', { solid: i === 0 }]} href={l.href}>{l.label}</a>)}
+      </p>
     </header>
-    <div class="prose">
-      <slot />
+    <div class="cols">
+      <div class="prose">
+        <slot />
+        {sources.length > 0 && <Sources ids={sources} />}
+      </div>
+      <aside class="toc">
+        <nav aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <ol>
+            {toc.map((t) => <li><a href={`#${t.id}`}>{t.label}</a></li>)}
+            {sources.length > 0 && <li><a href="#sources">Sources for the numbers</a></li>}
+          </ol>
+        </nav>
+      </aside>
     </div>
-    <Sources ids={sources} />
   </article>
 </Base>
 
 <style>
-  .case {
-    position: relative;
-  }
   .crumb {
-    font-size: 0.92rem;
-    margin-bottom: 0.4rem;
-  }
-  .crumb a {
+    font-size: 0.95rem;
+    margin-bottom: 1.1rem;
     color: var(--text-dim);
-    text-decoration: none;
-  }
-  .crumb a::before {
-    content: '← ';
-  }
-  .crumb a:hover {
-    color: var(--text);
-  }
-  .year {
-    font-family: var(--hand);
-    font-weight: 700;
-    font-size: clamp(3.2rem, 9vw, 5rem);
-    line-height: 0.9;
-    color: var(--yellow);
-    margin: 0.4rem 0 0.2rem;
-    transform: rotate(-4deg);
-    transform-origin: left bottom;
-    display: inline-block;
-  }
-  h1 {
-    font-size: clamp(2.1rem, 1.5rem + 3vw, 3.1rem);
-    line-height: 1.06;
-    letter-spacing: -0.024em;
-    font-weight: 750;
   }
   .dek {
-    font-size: 1.2rem;
+    font-size: clamp(1.15rem, 1.05rem + 0.5vw, 1.4rem);
     line-height: 1.5;
-    margin: 0.9rem 0 1.6rem;
+    letter-spacing: -0.012em;
+    margin: 1.1rem 0 2rem;
     color: var(--text-dim);
+    max-width: 52ch;
   }
   .facts {
-    display: grid;
-    gap: 0.3rem;
-    margin: 0 0 1rem;
-    font-size: 0.92rem;
+    margin: 0 0 1.75rem;
+    font-size: 0.97rem;
+    max-width: 52rem;
   }
   .facts div {
     display: grid;
-    grid-template-columns: 6.5rem 1fr;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
     gap: 1rem;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+  }
+  .facts div:last-child {
+    border-bottom: 1px solid var(--line);
   }
   .facts dt {
-    color: var(--text-faint);
+    color: var(--text-dim);
   }
   .facts dd {
     margin: 0;
   }
+  .case-head .cta {
+    margin: 0;
+    max-width: none;
+  }
+  .cols {
+    margin-top: 1rem;
+  }
   .prose {
-    margin-top: 2.75rem;
+    min-width: 0;
+    max-width: 52rem;
   }
   .prose :global(h2) {
-    margin: 3.2rem 0 0.9rem;
-    scroll-margin-top: calc(var(--topbar-h) + 20px);
+    margin: 3.75rem 0 1rem;
+    font-size: clamp(1.45rem, 1.3rem + 0.7vw, 1.75rem);
+    scroll-margin-top: calc(var(--topbar-h) + 24px);
   }
-  .prose :global(h2::after) {
-    content: '';
-    display: block;
-    width: 3.5rem;
-    height: 3px;
-    margin-top: 0.45rem;
-    border-radius: 2px;
-    background: var(--yellow);
-    opacity: 0.7;
+  .prose :global(h3) {
+    margin: 2rem 0 0.5rem;
+    font-size: 1.15rem;
   }
-  .prose :global(ul) {
+  .prose :global(ul),
+  .prose :global(ol.steps) {
     max-width: var(--measure);
     padding-left: 1.2rem;
     margin: 0 0 1em;
@@ -134,90 +130,93 @@ const { title, dek, description, year, stack, links, sources, toc, ogImage } = A
   .prose :global(li::marker) {
     color: var(--text-faint);
   }
+  .prose :global(.shot) {
+    margin: 1.75rem 0;
+  }
+  .prose :global(.fix) {
+    margin: 1.75rem 0;
+  }
+  .prose :global(.arch) {
+    margin: 1.75rem 0 2.25rem;
+  }
   .prose :global(.table-scroll) {
     overflow-x: auto;
-    margin: 1rem 0 1.5rem;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--bg-raised);
+    margin: 1.25rem 0 1.75rem;
   }
   .prose :global(.table-scroll table) {
     width: 100%;
-    font-size: 0.92rem;
+    font-size: 0.95rem;
     min-width: 24rem;
   }
   .prose :global(.table-scroll th),
   .prose :global(.table-scroll td) {
     text-align: left;
-    padding: 9px 14px;
-    border-top: 1px solid var(--line);
+    padding: 10px 16px 10px 0;
+    border-bottom: 1px solid var(--line);
     vertical-align: top;
   }
   .prose :global(.table-scroll thead th),
   .prose :global(.table-scroll thead td) {
     color: var(--text-dim);
-    font-weight: 650;
-    font-size: 0.84rem;
-    background: var(--bg-sunk);
-    border-top: 0;
+    font-weight: 500;
+    font-size: 0.88rem;
+    border-bottom-color: var(--line-strong);
   }
   .prose :global(.table-scroll tbody th) {
     font-weight: 500;
   }
   .prose :global(.table-scroll .lose) {
-    color: var(--rose);
+    color: var(--bad);
   }
   .prose :global(.table-scroll .win) {
-    color: var(--mint);
+    color: var(--accent);
   }
 
-  /* Contents: a sticky list in the right margin on wide screens only. */
+  /* Contents: a column that follows along, on wide screens only. */
   .toc {
     display: none;
   }
-  @media (min-width: 80rem) {
+  @media (min-width: 72rem) {
+    .cols {
+      display: grid;
+      grid-template-columns: minmax(0, 52rem) 13rem;
+      justify-content: space-between;
+      gap: 4rem;
+    }
     .toc {
       display: block;
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: calc(100% + 3rem);
-      width: 13.5rem;
+      margin-top: 3.9rem;
     }
     .toc nav {
       position: sticky;
-      top: calc(var(--topbar-h) + 28px);
+      top: calc(var(--topbar-h) + 32px);
     }
   }
   .toc-title {
-    font-family: var(--hand);
-    font-weight: 700;
-    font-size: 1.3rem;
-    color: var(--text-faint);
-    margin: 0 0 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin: 0 0 0.6rem;
   }
   .toc ol {
     list-style: none;
     margin: 0;
     padding: 0;
-    border-left: 1px solid var(--line);
-    font-size: 0.86rem;
-    line-height: 1.35;
+    font-size: 0.9rem;
+    line-height: 1.4;
   }
   .toc a {
     display: block;
     padding: 5px 0 5px 12px;
-    margin-left: -1px;
-    color: var(--text-faint);
+    color: var(--text-dim);
     text-decoration: none;
-    border-left: 2px solid transparent;
+    border-left: 1px solid var(--line);
   }
   .toc a:hover {
     color: var(--text);
   }
   .toc a.active {
     color: var(--text);
-    border-left-color: var(--yellow);
+    border-left-color: var(--accent);
   }
 </style>
 

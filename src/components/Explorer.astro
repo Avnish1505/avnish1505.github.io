@@ -1,0 +1,333 @@
+---
+// A diagram you can click. Wide screens show the graph with one panel; phones show the same panels as a
+// list that opens. Without JavaScript every panel can still be opened.
+import { system, kindLabel, type ArchNode, type System } from '../data/architecture';
+import lines from '../data/architecture.lines.json';
+
+interface Props {
+  system: string;
+}
+
+const s: System = system(Astro.props.system);
+const { start } = s;
+
+// Diagram geometry, in units of a 1000-wide box.
+const W = 1000, NW = 196, NH = 92, COLS = 4, RG = 58;
+const CG = (W - COLS * NW) / (COLS - 1);
+const H = s.rows * NH + (s.rows - 1) * RG;
+const byId = new Map(s.nodes.map((n) => [n.id, n]));
+const box = (n: ArchNode) => {
+  const x = n.at[0] * (NW + CG), y = n.at[1] * (NH + RG);
+  return { x, y, cx: x + NW / 2, cy: y + NH / 2, r: x + NW, b: y + NH };
+};
+
+// Edges that bend in the gap between two columns get a lane each, so they never lie on top of each other.
+const bends = (a: ArchNode, b: ArchNode) => a.at[1] !== b.at[1] && b.at[0] === a.at[0] + 1;
+const laneKey = ([from, to]: [string, string]) => {
+  const col = byId.get(from)!.at[0];
+  const siblings = s.edges.filter(([f, t]) => f === from && bends(byId.get(f)!, byId.get(t)!));
+  return siblings.length > 1 ? `${col}|from ${from}` : `${col}|to ${to}`;
+};
+const lanes = [...new Set(s.edges.filter(([f, t]) => bends(byId.get(f)!, byId.get(t)!)).map(laneKey))];
+const laneX = (edge: [string, string], right: number) => {
+  const key = laneKey(edge), col = key.split('|')[0];
+  const mine = lanes.filter((l) => l.split('|')[0] === col);
+  return right + CG / 2 + (mine.indexOf(key) - (mine.length - 1) / 2) * 16;
+};
+
+const R = 7; // corner radius
+const TIP = 3; // leave room for the arrowhead
+function route(edge: [string, string]): string {
+  const na = byId.get(edge[0])!, nb = byId.get(edge[1])!;
+  const a = box(na), b = box(nb);
+  if (na.at[1] === nb.at[1]) return b.x > a.x ? `M${a.r} ${a.cy}H${b.x - TIP}` : `M${a.x} ${a.cy}H${b.r + TIP}`;
+  const down = b.y > a.y ? 1 : -1;
+  if (na.at[0] === nb.at[0]) return down > 0 ? `M${a.cx} ${a.b}V${b.y - TIP}` : `M${a.cx} ${a.y}V${b.b + TIP}`;
+  if (bends(na, nb)) {
+    const x = laneX(edge, a.r);
+    return `M${a.r} ${a.cy}H${x - R}Q${x} ${a.cy} ${x} ${a.cy + R * down}V${b.cy - R * down}Q${x} ${b.cy} ${x + R} ${b.cy}H${b.x - TIP}`;
+  }
+  const side = b.cx > a.cx ? 1 : -1;
+  const from = down > 0 ? a.b : a.y, to = down > 0 ? b.y - TIP : b.b + TIP, y = from + (RG / 2) * down;
+  return `M${a.cx} ${from}V${y - R * down}Q${a.cx} ${y} ${a.cx + R * side} ${y}H${b.cx - R * side}Q${b.cx} ${y} ${b.cx} ${y + R * down}V${to}`;
+}
+
+const style = (n: ArchNode) => {
+  const b = box(n);
+  return `left:${(b.x / W) * 100}%;top:${(b.y / H) * 100}%;width:${(NW / W) * 100}%;height:${(NH / H) * 100}%`;
+};
+const look = (n: ArchNode) => (n.kind === 'model' ? 'model' : n.kind === 'person' ? 'person' : n.kind === 'input' || n.kind === 'store' ? 'data' : 'plain');
+const source = (n: ArchNode) => `https://github.com/Avnish1505/${s.repo}/blob/${s.sha}/${n.path}#L${(lines as Record<string, number>)[`${s.key}/${n.id}`]}`;
+const looks = new Set(s.nodes.map(look));
+---
+<div class="arch" data-arch={s.key}>
+  <div class="split">
+  <div class="left">
+  <div class="canvas" style={`aspect-ratio:${W}/${H}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <defs>
+        {['tip', 'tip-on'].map((t) => (
+          <marker id={`${t}-${s.key}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class={t} d="M0.5 0.8 7 4 0.5 7.2"></path></marker>
+        ))}
+      </defs>
+      {s.edges.map((e) => <path class:list={['edge', { on: e.includes(start) }]} d={route(e)} data-from={e[0]} data-to={e[1]} marker-end={`url(#${e.includes(start) ? 'tip-on' : 'tip'}-${s.key})`} />)}
+    </svg>
+    {s.nodes.map((n) => (
+      <button type="button" class:list={['box', look(n)]} style={style(n)} data-open={n.id} aria-pressed={n.id === start ? 'true' : 'false'} aria-controls={`${s.key}-${n.id}`}>{n.name}</button>
+    ))}
+  </div>
+  <p class="key">
+    {looks.has('model') && <span class="k k-model">Learned model</span>}
+    {looks.has('person') && <span class="k k-person">A person decides</span>}
+    {looks.has('data') && <span class="k k-data">Data</span>}
+    <span class="k k-plain">Ordinary code or a service</span>
+  </p>
+  </div>
+  <div class="panels">
+    {s.nodes.map((n) => (
+      <details class:list={['panel', { active: n.id === start }]} id={`${s.key}-${n.id}`} data-node={n.id} open={n.id === start}>
+        <summary><span class="nm">{n.name}</span><span class="kd">{kindLabel[n.kind]}</span></summary>
+        <div class="body">
+          <p class="does">{n.does}</p>
+          {n.why && <p><strong>Why.</strong> {n.why}</p>}
+          {n.limits && <p><strong>Limits.</strong> {n.limits}</p>}
+          <p class="src"><a href={source(n)}>{n.path}<span class="sr-only">, the code for {n.name}</span></a></p>
+        </div>
+      </details>
+    ))}
+  </div>
+  </div>
+</div>
+
+<style>
+  .arch {
+    container-type: inline-size;
+  }
+  .canvas,
+  .key {
+    display: none;
+  }
+  .canvas {
+    position: relative;
+    margin-bottom: 1rem;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .edge {
+    fill: none;
+    stroke: var(--text-faint);
+    stroke-width: 1.3;
+    opacity: 0.75;
+    transition: stroke 150ms;
+  }
+  .edge.on {
+    stroke: var(--accent);
+    stroke-width: 1.8;
+    opacity: 1;
+  }
+  .tip,
+  .tip-on {
+    fill: none;
+    stroke: var(--text-faint);
+    stroke-width: 1.3;
+  }
+  .tip-on {
+    stroke: var(--accent);
+    stroke-width: 1.7;
+  }
+  .box {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    padding: 4px 8px;
+    font: 500 0.9rem/1.2 var(--sans);
+    letter-spacing: -0.01em;
+    text-align: center;
+    color: var(--text);
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color 120ms, background-color 120ms;
+  }
+  .box:hover {
+    border-color: var(--text-dim);
+  }
+  .model {
+    background: color-mix(in srgb, var(--accent) 13%, var(--bg));
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--bg));
+  }
+  .person {
+    border-color: var(--text);
+  }
+  .data {
+    background: var(--bg);
+    border-style: dashed;
+  }
+  .box[aria-pressed='true'] {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .key {
+    flex-wrap: wrap;
+    gap: 0.3rem 1.25rem;
+    margin: 0 0 1.25rem;
+    font-size: 0.86rem;
+    color: var(--text-dim);
+    max-width: none;
+  }
+  .k {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .k::before {
+    content: '';
+    width: 18px;
+    height: 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    background: var(--bg-raised);
+  }
+  .k-model::before {
+    background: color-mix(in srgb, var(--accent) 13%, var(--bg));
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--bg));
+  }
+  .k-person::before {
+    border-color: var(--text);
+  }
+  .k-data::before {
+    background: none;
+    border-style: dashed;
+  }
+
+  .panel {
+    border-top: 1px solid var(--line);
+  }
+  .panel:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 13px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .nm {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .kd {
+    font-size: 0.86rem;
+    color: var(--text-dim);
+    text-align: right;
+  }
+  .body {
+    padding-bottom: 1rem;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .body p {
+    margin: 0 0 0.7rem;
+    color: var(--text-dim);
+  }
+  .body .does {
+    color: var(--text);
+  }
+  .body strong {
+    color: var(--text);
+  }
+  .src a {
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+  }
+
+  @container (min-width: 42rem) {
+    .canvas {
+      display: block;
+    }
+    .key {
+      display: flex;
+    }
+    /* One panel at a time, tall enough that choosing another doesn't move the page. */
+    .js .panels {
+      display: grid;
+    }
+    .js .panel {
+      grid-area: 1 / 1;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--bg-raised);
+      padding: 18px 20px 10px;
+      visibility: hidden;
+    }
+    .js .panel.active {
+      visibility: visible;
+    }
+    .js summary {
+      padding: 0 0 0.6rem;
+      cursor: default;
+      pointer-events: none;
+    }
+    .js .nm {
+      font-size: 1.15rem;
+    }
+    .js .body {
+      padding: 0;
+    }
+  }
+  /* With room to spare, the panel sits beside the diagram. */
+  @container (min-width: 64rem) {
+    .js .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 23rem;
+      gap: 2.5rem;
+      align-items: start;
+    }
+    .js .key {
+      margin-bottom: 0;
+    }
+  }
+</style>
+
+<script>
+  const wide = matchMedia('(min-width: 48rem)');
+  for (const arch of document.querySelectorAll<HTMLElement>('.arch')) {
+    const boxes = [...arch.querySelectorAll<HTMLButtonElement>('.box')];
+    const panels = [...arch.querySelectorAll<HTMLDetailsElement>('.panel')];
+    const edges = [...arch.querySelectorAll<SVGPathElement>('.edge')];
+    arch.classList.add('js');
+    let active = panels.find((p) => p.classList.contains('active'))!.dataset.node!;
+
+    const select = (id: string) => {
+      active = id;
+      boxes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.open === id)));
+      panels.forEach((p) => p.classList.toggle('active', p.dataset.node === id));
+      edges.forEach((e) => {
+        const on = e.dataset.from === id || e.dataset.to === id;
+        e.classList.toggle('on', on);
+        e.setAttribute('marker-end', `url(#${on ? 'tip-on' : 'tip'}-${arch.dataset.arch})`);
+      });
+    };
+    // On the diagram every panel stays open and one is visible. In the list only the chosen one is open.
+    const layout = () => panels.forEach((p) => {
+      p.open = wide.matches || p.dataset.node === active;
+      p.querySelector('summary')!.tabIndex = wide.matches ? -1 : 0;
+    });
+    boxes.forEach((b) => b.addEventListener('click', () => select(b.dataset.open!)));
+    wide.addEventListener('change', layout);
+    layout();
+  }
+</script>

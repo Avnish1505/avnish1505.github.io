@@ -43,9 +43,9 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
       </table>
     </div>
     <p class="reading" id="ld-reading"></p>
-    <p class="bench" data-for="absent" hidden>On the benchmark the OmitBench detector's recall on this kind is <Claim id="ob.recall.absent.p1" />. The LLM judge that beat it overall gets <Claim id="ob.recall.absent.b5" />.</p>
+    <p class="bench" data-for="absent" hidden>On the benchmark the OmitBench detector's recall on this kind is <Claim id="ob.recall.absent.p1" />. The LLM judge gets <Claim id="ob.recall.absent.b5" />.</p>
     <p class="bench" data-for="unwired" hidden>The OmitBench detector's recall on this kind is <Claim id="ob.recall.other.p1" />, by construction. The LLM judge gets <Claim id="ob.recall.unwired.b5" />, on only <Claim id="ob.unwired.n" /> instances.</p>
-    <p class="bench" data-for="stub" hidden>The OmitBench detector's recall on this kind is <Claim id="ob.recall.other.p1" />, by construction. The LLM judge gets <Claim id="ob.recall.stub.b5" />, and that is most of why it wins.</p>
+    <p class="bench" data-for="stub" hidden>The OmitBench detector's recall on this kind is <Claim id="ob.recall.other.p1" />, by construction. The LLM judge gets <Claim id="ob.recall.stub.b5" />.</p>
     <ul class="findings" id="ld-findings"></ul>
     <details id="ld-comment-wrap">
       <summary>The comment the OmitBench GitHub Action would post</summary>
@@ -60,7 +60,7 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
     padding: 20px;
     background: var(--bg-raised);
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: var(--radius);
   }
   .cases {
     display: flex;
@@ -129,12 +129,12 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
     color: var(--text-dim);
   }
   .status.bad {
-    color: var(--rose);
+    color: var(--bad);
   }
   .out {
     margin-top: 1.4rem;
     padding-top: 1.2rem;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line);
   }
   .table-scroll {
     overflow-x: auto;
@@ -156,12 +156,12 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
     color: var(--text-dim);
   }
   .out :global(td.hit) {
-    color: var(--mint);
-    font-weight: 650;
+    color: var(--accent);
+    font-weight: 600;
   }
   .out :global(td.wrong) {
-    color: var(--rose);
-    font-weight: 650;
+    color: var(--bad);
+    font-weight: 600;
   }
   .out.edited .truth,
   .out.edited :global(td.truth) {
@@ -181,12 +181,12 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
     display: grid;
     gap: 0.5rem;
     font-family: var(--mono);
-    font-size: 0.8rem;
+    font-size: 0.84rem;
     line-height: 1.5;
   }
   .findings :global(li) {
     padding-left: 0.8rem;
-    border-left: 2px solid var(--rose);
+    border-left: 2px solid var(--bad);
     overflow-wrap: anywhere;
   }
   details {
@@ -194,7 +194,7 @@ const lines = Math.max(...cases.map((c) => c.code.split('\n').length));
   }
   summary {
     cursor: pointer;
-    color: var(--sky);
+    color: var(--accent);
   }
   #ld-comment {
     white-space: pre-wrap;

@@ -1,148 +1,142 @@
-"""Generate the Open Graph cards (1200x630) that show up in link previews.
+"""Generate the Open Graph cards (1200x630) that show up in link previews, and the touch icon.
 
-Run after changing the headline, a case study title, or a headline number:
-    pip install pillow
+Run after changing the headline, a page title, or a number shown here:
+    npm ci && pip install pillow fonttools brotli
     python scripts/og.py
 
-Fonts are downloaded once from github.com/google/fonts into .cache/fonts/.
-The numbers below are copied from src/data/claims.ts. Keep them in sync.
+Every card uses the site's one recurring mark: the first result struck out, beside what held up.
+The numbers are copied from src/data/claims.ts. Keep them in sync.
 """
 
 from __future__ import annotations
 
-import urllib.request
+import io
 from pathlib import Path
 
+from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public" / "og"
-CACHE = ROOT / ".cache" / "fonts"
-FONTS = {
-    "serif": ("Literata[opsz,wght].ttf", "https://raw.githubusercontent.com/google/fonts/main/ofl/literata/Literata%5Bopsz%2Cwght%5D.ttf"),
-    "hand": ("Caveat[wght].ttf", "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf"),
-}
-# The slate-board palette from src/styles/global.css.
-PAPER, INK, MUTED, MARK, RULE = (27, 34, 48), (233, 229, 216), (170, 176, 189), (242, 210, 122), (241, 155, 176)
-MINT = (147, 220, 174)
-GRID_MINOR, GRID_MAJOR = (33, 40, 54), (40, 47, 61)
-W, H, M = 1200, 630, 76
+GEIST = ROOT / "node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"
+BG, TEXT, DIM, FAINT, ACCENT, BAD, LINE = (23, 25, 28), (236, 235, 230), (180, 183, 188), (143, 148, 156), (130, 200, 213), (239, 148, 134), (70, 73, 77)
+W, H, M = 1200, 630, 80
 
-NAME = "Avnish Singh"
-HEADLINE = "I catch AI when it's quietly wrong."
-SUBLINE = "Final-year CS student, Babu Banarasi Das University. Graduating May 2027."
+NAME, ROLE = "Avnish Singh", "AI/ML Engineer"
+HEADLINE = "I build AI systems, then I try to break them."
 
-CASES = {
-    "omitbench": ("OmitBench", "A benchmark for silent omissions in coding-agent patches.", "−0.202", "MCC against a mid-tier LLM judge, and I kept it as the headline"),
-    "integrity-analyzer": ("Implementation Integrity Analyzer", "Static analysis for safety checks that AI-generated code defines but never runs.", "0.389", "MCC on 15 scenarios, where a name search catches nothing"),
-    "aegisops": ("AegisOps", "Crisis-response planning where a solver allocates, a model reads, and a person approves.", "650/650", "injected faults caught by the plan verifier"),
-    "cinemind": ("CineMind", "A film recommender that posted an impossible score, and what it took to get to an honest one.", "0.1844", "Recall@10, above what a perfect oracle gets. Retracted."),
-    "try": ("Run my detectors in your browser", "Give them a plan and a Python file. See what each one catches, and what fools it.", "2 of 4", "broken patches caught. The other two are there on purpose."),
-    "cancer-fusion": ("Cancer Fusion AI", "A skin-lesion classifier that lost seven points on someone else's test set, and the rebuild that got them back.", "0.653 → 0.782", "balanced accuracy on the ISIC 2018 test set"),
+# title, line, struck out, what held up, what it is. Words instead of numbers are set smaller.
+CARDS = {
+    "cancer-fusion": ("Cancer Fusion AI", "A skin-lesion classifier that failed on outside images, and the rebuild.", "0.653", "0.782", "balanced accuracy on the ISIC 2018 test set"),
+    "aegisops": ("AegisOps", "Flood response planning where checks can stop a plan and two people have to agree.", "A language model writes the plan", "A solver does", ""),
+    "omitbench": ("OmitBench", "A benchmark for what coding agents leave out without saying so.", "An LLM judge beats my detector", "Only on test code", ""),
+    "startup": ("Startup Success Predictor", "A live model, without the columns that gave the answer away.", "0.8339", "0.7983", "test AUC with and without leaked funding data"),
+    "neural-forge": ("NeuralForge", "A visual editor for image-generation pipelines that only repeats what changed.", "", "React Flow, FastAPI, WebSockets", ""),
+    "cinemind": ("CineMind", "A film recommender that beat a perfect oracle, which can't happen.", "0.1844", "0.1384", "Recall@10 once the features stopped seeing the answer"),
+    "integrity-analyzer": ("Integrity Analyzer", "Finds safety checks that AI-written code defines and never calls.", "The tests pass", "The check never runs", ""),
+    "try": ("Try to fool my code checkers", "Two detectors I wrote, running on your code in your browser.", "“It’s done”", "Not all of it", ""),
+    "architecture": ("Architecture explorer", "Six systems you can click through, down to the line of code.", "", "What it does, why, and where it fails", ""),
+    "playground": ("Machine learning playground", "Run a model I trained in your browser, and see what a data leak is worth.", "", "Real models, real predictions", ""),
+    "logs": ("Build logs", "What broke, how I found it and what I'd do differently.", "", "Every one links to the evidence", ""),
 }
 
+_ttf = io.BytesIO()
+_f = TTFont(GEIST)
+_f.flavor = None
+_f.save(_ttf)
 
-def font(kind: str, size: int, weight: int) -> ImageFont.FreeTypeFont:
-    name, url = FONTS[kind]
-    path = CACHE / name
-    if not path.exists():
-        CACHE.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(url, path)
-    f = ImageFont.truetype(str(path), size)
-    values = []
-    for axis in f.get_variation_axes():
-        label = axis["name"].decode() if isinstance(axis["name"], bytes) else str(axis["name"])
-        if "eight" in label:
-            values.append(weight)
-        elif "ptical" in label:
-            values.append(max(axis["minimum"], min(axis["maximum"], size * 0.75)))
-        else:
-            values.append(axis["default"])
-    f.set_variation_by_axes(values)
+
+def font(size: int, weight: int) -> ImageFont.FreeTypeFont:
+    f = ImageFont.truetype(io.BytesIO(_ttf.getvalue()), size)
+    f.set_variation_by_axes([weight])
     return f
 
 
-def wrap(draw: ImageDraw.ImageDraw, text: str, f: ImageFont.FreeTypeFont, width: int) -> list[str]:
-    lines, current = [], ""
+def wrap(d, text, f, width):
+    lines, line = [], ""
     for word in text.split():
-        trial = f"{current} {word}".strip()
-        if draw.textlength(trial, font=f) <= width:
-            current = trial
+        trial = f"{line} {word}".strip()
+        if d.textlength(trial, font=f) > width and line:
+            lines.append(line)
+            line = word
         else:
-            lines.append(current)
-            current = word
-    lines.append(current)
-    return lines
+            line = trial
+    return [*lines, line]
 
 
-def mark(draw: ImageDraw.ImageDraw, x: int, y: int) -> None:
-    """The favicon glyph: a highlighter swipe and a chalk tick."""
-    draw.rounded_rectangle((x, y, x + 34, y + 34), radius=8, fill=(34, 43, 59))
-    draw.rounded_rectangle((x + 5, y + 18, x + 29, y + 25), radius=2, fill=(126, 116, 88))
-    draw.line((x + 9, y + 17, x + 15, y + 23, x + 26, y + 10), fill=MINT, width=4, joint="curve")
+def block(d, xy, text, f, fill, width, leading):
+    x, y = xy
+    for line in wrap(d, text, f, width):
+        d.text((x, y), line, font=f, fill=fill)
+        y += leading
+    return y
 
 
-def base() -> tuple[Image.Image, ImageDraw.ImageDraw]:
-    img = Image.new("RGB", (W, H), PAPER)
-    draw = ImageDraw.Draw(img)
-    for i in range(0, max(W, H), 24):
-        colour = GRID_MAJOR if i % 120 == 0 else GRID_MINOR
-        draw.line((i, 0, i, H), fill=colour, width=1)
-        draw.line((0, i, W, i), fill=colour, width=1)
-    # the notebook margin
-    draw.line((M - 30, 0, M - 30, H), fill=(92, 72, 90), width=1)
-    draw.line((M - 26, 0, M - 26, H), fill=(92, 72, 90), width=1)
-    mark(draw, M, M - 6)
-    draw.text((M + 50, M + 24), NAME, font=font("hand", 40, 700), fill=INK, anchor="ls")
-    return img, draw
+def struck(d, x, y, text, f, width):
+    d.text((x, y), text, font=f, fill=FAINT)
+    w = d.textlength(text, font=f)
+    top, bottom = d.textbbox((x, y), "x0", font=f)[1::2]
+    mid = (top + bottom) / 2 + width
+    d.rectangle((x - 2, mid, x + w + 2, mid + width), fill=BAD)
+    return w
 
 
-def default_card() -> None:
-    img, draw = base()
-    photo = Image.open(ROOT / "src" / "assets" / "avnish.jpg").convert("RGB")
-    size = 208
-    photo = ImageOps.fit(photo, (size, size))
-    rounded = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(rounded).rounded_rectangle((0, 0, size, size), radius=12, fill=255)
-    img.paste(photo, (W - M - size, M - 6), rounded)
-
-    head = font("serif", 56, 720)
-    y = 212
-    for line in wrap(draw, HEADLINE, head, W - 2 * M - size - 40):
-        draw.text((M, y), line, font=head, fill=INK, anchor="ls")
-        y += 70
-    draw.line((M, H - 118, W - M, H - 118), fill=(60, 68, 84), width=2)
-    draw.text((M, H - 70), SUBLINE, font=font("serif", 30, 400), fill=MUTED, anchor="ls")
-    img.save(OUT / "default.png", optimize=True)
+def base():
+    img = Image.new("RGB", (W, H), BG)
+    return img, ImageDraw.Draw(img)
 
 
-def case_card(slug: str, title: str, dek: str, number: str, rest: str) -> None:
-    img, draw = base()
-    title_font = font("serif", 74 if len(title) < 20 else 60, 720)
-    y = 236
-    for line in wrap(draw, title, title_font, W - 2 * M):
-        draw.text((M, y), line, font=title_font, fill=INK, anchor="ls")
-        y += 78
-    serif = font("serif", 32, 400)
-    y += 6
-    for line in wrap(draw, dek, serif, W - 2 * M):
-        draw.text((M, y), line, font=serif, fill=MUTED, anchor="ls")
-        y += 46
+def signature(d, y=H - 92):
+    d.line((M, y - 26, W - M, y - 26), fill=LINE, width=1)
+    d.text((M, y), NAME, font=font(28, 600), fill=TEXT)
+    d.text((M + d.textlength(NAME, font=font(28, 600)) + 16, y), ROLE, font=font(28, 400), fill=DIM)
 
-    stat_y = H - 78
-    num_font = font("serif", 44, 700)
-    rest_font = font("hand", 38, 700)
-    width = draw.textlength(number, font=num_font)
-    draw.rectangle((M - 4, stat_y - 20, M + width + 4, stat_y + 8), fill=(110, 101, 74))
-    draw.text((M, stat_y), number, font=num_font, fill=INK, anchor="ls")
-    for i, line in enumerate(wrap(draw, rest, rest_font, W - 2 * M - int(width) - 20)[:1]):
-        draw.text((M + width + 18, stat_y), line, font=rest_font, fill=MARK, anchor="ls")
-    img.save(OUT / f"{slug}.png", optimize=True)
+
+def card(title, line, was, now, unit):
+    img, d = base()
+    y = block(d, (M, 72), title, font(68, 600), TEXT, W - 2 * M, 76) + 14
+    y = block(d, (M, y), line, font(34, 400), DIM, W - 2 * M - 60, 46)
+    number = bool(was) and was[0].isdigit()
+    if number:
+        f = font(120, 600)
+        w = struck(d, M, 298, was, font(120, 500), 7)
+        d.text((M + w + 48, 298), now, font=f, fill=TEXT)
+        d.text((M, 438), unit, font=font(28, 400), fill=DIM)
+    elif was:
+        struck(d, M, 352, was, font(46, 500), 4)
+        d.text((M, 416), now, font=font(46, 600), fill=TEXT)
+    else:
+        d.text((M, 416), now, font=font(40, 500), fill=ACCENT)
+    signature(d)
+    return img
+
+
+def default():
+    img, d = base()
+    photo = ImageOps.fit(Image.open(ROOT / "src/assets/avnish.jpg").convert("RGB"), (116, 116), Image.LANCZOS)
+    img.paste(photo, (M, 76))
+    d.text((M + 142, 92), NAME, font=font(38, 600), fill=TEXT)
+    d.text((M + 142, 140), ROLE, font=font(34, 400), fill=DIM)
+    block(d, (M - 3, 246), HEADLINE, font(92, 600), TEXT, W - 2 * M, 98)
+    d.line((M, H - 118, W - M, H - 118), fill=LINE, width=1)
+    d.text((M, H - 92), "Machine learning, deep learning, LLM systems, agentic AI, backend", font=font(28, 400), fill=DIM)
+    return img
+
+
+def icon(size=180):
+    s = size / 32
+    img = Image.new("RGB", (size, size), BG)
+    d = ImageDraw.Draw(img)
+    d.rectangle((7 * s, 8.5 * s, 25 * s, 14 * s), fill=(107, 112, 120))
+    d.rectangle((5 * s, 10.2 * s, 27 * s, 12.3 * s), fill=BAD)
+    d.rectangle((7 * s, 18 * s, 25 * s, 23.5 * s), fill=ACCENT)
+    return img
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    default_card()
-    for slug, args in CASES.items():
-        case_card(slug, *args)
-    print("wrote", sorted(p.name for p in OUT.glob("*.png")))
+    default().save(OUT / "default.png", optimize=True)
+    for key, parts in CARDS.items():
+        card(*parts).save(OUT / f"{key}.png", optimize=True)
+    icon().save(ROOT / "public" / "apple-touch-icon.png", optimize=True)
+    print(f"wrote {len(CARDS) + 1} cards and the touch icon")

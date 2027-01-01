@@ -1,0 +1,127 @@
+---
+import CaseStudy from '../../layouts/CaseStudy.astro';
+import Claim from '../../components/Claim.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import Explorer from '../../components/Explorer.astro';
+import Shot from '../../components/Shot.astro';
+import run from '../../assets/shots/neuralforge-run.png';
+import cached from '../../assets/shots/neuralforge-cached.png';
+import t2i from '../../assets/shots/neuralforge-text-to-image.png';
+import type { ClaimId } from '../../data/claims';
+
+const sources: ClaimId[] = ['nf.tests'];
+const toc = [
+  { id: 'what', label: 'What it does' },
+  { id: 'architecture', label: 'Architecture' },
+  { id: 'run', label: 'What happens when you press Run' },
+  { id: 'cache', label: 'Only repeat what changed' },
+  { id: 'decisions', label: 'Decisions' },
+  { id: 'testing', label: 'Testing it without a GPU' },
+  { id: 'limits', label: 'Limits' },
+  { id: 'reproduce', label: 'Reproduce' },
+];
+const key = `upstream_hash = "|".join(
+    node_hashes.get(upstream_id, "") for upstream_id in graph.upstream(node_id)
+)
+content_hash = f"{node_data.content_hash()}|{upstream_hash}"
+cached_output = self.cache.get(node_id, content_hash)`;
+---
+<CaseStudy
+  title="NeuralForge"
+  dek="A visual editor for image-generation pipelines. You connect the steps on a canvas, and a server checks the graph, runs it and repeats only what changed."
+  description="A node-based editor for image-generation workflows: a React Flow front end, a FastAPI backend with graph validation, deterministic ordering, an incremental cache and live progress over WebSockets."
+  year="2026"
+  status="Runs on one machine, for one trusted user. No hosted version."
+  stack={['React', 'React Flow', 'Zustand', 'Python', 'FastAPI', 'WebSockets', 'PyTorch', 'Diffusers', 'Playwright']}
+  links={[{ label: 'Code', href: 'https://github.com/Avnish1505/neural-forge' }]}
+  sources={sources}
+  toc={toc}
+  ogImage="/og/neural-forge.png"
+>
+  <h2 id="what">What it does</h2>
+  <p>
+    Generating an image takes a chain of steps: load a model, encode the prompt, sample, decode, save. Written as a script, the chain is
+    hard to see, and changing one setting usually means running all of it again. NeuralForge draws the chain as a graph. Each box is a
+    step, each line is data moving between them, and the server keeps the results of the steps you haven't touched.
+  </p>
+  <Shot src={t2i} alt="The NeuralForge editor with a text-to-image workflow: model loader, text encoder, empty latent, sampler, VAE decode and image save, connected on the canvas.">
+    A text-to-image workflow in the editor, with the real node library. It wasn't run for this picture, because that needs the model's weights.
+  </Shot>
+
+  <h2 id="architecture">Architecture</h2>
+  <p>The browser edits the graph and the server owns everything that matters about running it. Press a part for the details.</p>
+  <Explorer system="neural-forge" />
+
+  <h2 id="run">What happens when you press Run</h2>
+  <ol class="steps">
+    <li>The browser sends the whole graph over a WebSocket.</li>
+    <li>The server checks it: unknown node types, missing inputs, lines between incompatible ports, cycles. All the problems come back together, in one readable message.</li>
+    <li>The run becomes a job with its own ID and its own cancel switch, and waits for a free slot.</li>
+    <li>Nodes run in a fixed order. Each start, progress step and finish goes back to the browser as it happens.</li>
+    <li>If a node fails, the ones that depend on it are skipped. Branches that don't depend on it carry on.</li>
+    <li>The finished run is saved with its graph, timings, cache counts and error, if there was one.</li>
+  </ol>
+
+  <h2 id="cache">Only repeat what changed</h2>
+  <p>
+    Every output is stored under a key made from the node's own settings and the keys of everything before it. Change a setting, and the
+    key changes for that node and for everything after it. The nodes before it keep their keys, so their results are reused.
+  </p>
+  <CodeBlock code={key} label="backend/executor.py" hot={[4]} />
+  <Shot src={run} alt="First run of a three-node workflow. Image Input, Upscaler and Image Save are each marked success with their time in milliseconds.">
+    First run: load a picture, enlarge it, save it. All three nodes ran.
+  </Shot>
+  <Shot src={cached} alt="Second run of the same workflow after changing the upscaler's method. Image Input is marked cached, and the other two are marked success.">
+    Second run, after changing only the upscaler's method. The first node is marked "cached". On a picture that saves a millisecond. On a
+    diffusion model it means not loading several gigabytes again.
+  </Shot>
+
+  <h2 id="decisions">Decisions</h2>
+  <h3>Check the graph twice</h3>
+  <p>
+    The editor refuses a bad connection while you drag it, which is pleasant. The server checks the whole graph again, because a graph
+    can also arrive from a file or another program.
+  </p>
+  <h3>One order for one graph</h3>
+  <p>
+    Many orders are valid for the same graph. Kahn's algorithm with ties broken by node ID always picks the same one, so a failure can be
+    repeated and two logs can be compared.
+  </p>
+  <h3>A separate executor for each run</h3>
+  <p>
+    Runs share the cache, which is protected by a lock, and nothing else. Cancelling one can't disturb another. By default only one runs at
+    a time, because a GPU rarely has room for two.
+  </p>
+  <h3>One shape for every error</h3>
+  <p>
+    Every failure, over REST or WebSocket, is a stable code with a readable message. The browser can act on the code, and the user never
+    sees a Python traceback.
+  </p>
+
+  <h2 id="testing">Testing it without a GPU</h2>
+  <p>
+    Diffusion models are too big for a free CI machine, so the tests swap the node library for six small nodes that behave predictably:
+    one makes a picture, one reports progress, one always fails. Against those, the real server and the real editor are driven by a real
+    browser: drag, connect, run, cancel, fail. <Claim id="nf.tests" /> backend tests, the front end's unit tests, the browser tests and the
+    linters run on every push.
+  </p>
+
+  <h2 id="limits">Limits</h2>
+  <ul>
+    <li><strong>The model nodes aren't covered by CI.</strong> The tests prove the graph engine. They say nothing about image quality or speed on a GPU, and I don't publish numbers for either.</li>
+    <li><strong>No sign-in.</strong> It assumes one trusted user on one machine, and it shouldn't be put on the open internet.</li>
+    <li><strong>The cache is in memory.</strong> Restarting the server empties it.</li>
+    <li><strong>One feature isn't finished.</strong> Saved pictures are meant to carry the workflow that made them. The code to embed and to read it exists, but nothing passes the workflow to it yet.</li>
+    <li>The Real-ESRGAN upscaler is optional and hard to install on new Python versions. Without it the node falls back to ordinary resizing.</li>
+  </ul>
+
+  <h2 id="reproduce">Reproduce</h2>
+  <p>To see the editor and the engine without downloading a model, run the browser tests. They start everything themselves.</p>
+  <CodeBlock lang="bash" label="terminal" code={`git clone https://github.com/Avnish1505/neural-forge
+cd neural-forge
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt     # large: includes PyTorch
+pytest
+cd frontend && npm ci && npm run test:e2e
+# the full editor: python main.py in one terminal, npm run dev in another`} />
+</CaseStudy>

@@ -6,8 +6,9 @@ import { vendored } from '../data/vendored';
 const source = ({ repo, sha, dir }: { repo: string; sha: string; dir: string }) => `https://github.com/Avnish1505/${repo}/tree/${sha}/${dir}`;
 ---
 <Base title="Try my detectors" description="Run two of my detectors in your browser on code from a coding agent. See what each one catches, and what fools it." ogImage="/og/try.png">
-  <p class="page-note hand">Try to fool them. It isn't hard.</p>
-  <h1 class="page-title">Run my detectors in your browser</h1>
+  <header class="page-head">
+    <h1>Try to fool my code checkers</h1>
+  </header>
   <p>
     A coding agent was asked for two functions and says it's done. Three tools check the result: a plain line search, the
     <a href="/work/omitbench/">OmitBench</a> detector and the <a href="/work/integrity-analyzer/">Integrity Analyzer</a>. Load a
@@ -31,22 +32,8 @@ const source = ({ repo, sha, dir }: { repo: string; sha: string; dir: string }) 
 </Base>
 
 <style>
-  .page-note {
-    font-size: 1.6rem;
-    color: var(--yellow);
-    margin: 0 0 0.3rem;
-    transform: rotate(-2deg);
-    transform-origin: left;
-    display: inline-block;
-  }
-  .page-title {
-    font-size: clamp(2.1rem, 1.5rem + 3vw, 3.1rem);
-    line-height: 1.06;
-    letter-spacing: -0.024em;
-    font-weight: 750;
-    margin-bottom: 1.5rem;
-  }
   h2 {
-    margin: 2.6rem 0 0.7rem;
+    margin: 2.75rem 0 0.7rem;
+    font-size: 1.45rem;
   }
 </style>
