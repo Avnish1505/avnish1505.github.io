@@ -359,7 +359,7 @@ export const systems: System[] = [
       {
         id: 'api', name: 'API', kind: 'service', at: [1, 0],
         does: 'FastAPI. Runs can be started over REST, or over a WebSocket that streams each step as it happens.',
-        why: 'Every failure has the same shape: a stable code and a readable message, never a Python traceback.',
+        why: 'An invalid graph or a failed run has the same shape either way: a stable code and a readable message, never a Python traceback.',
         path: 'backend/api/routes.py', find: '@app.websocket("/ws/execute")',
       },
       {

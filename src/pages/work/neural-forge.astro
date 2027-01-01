@@ -94,8 +94,8 @@ cached_output = self.cache.get(node_id, content_hash)`;
   </p>
   <h3>One shape for every error</h3>
   <p>
-    Every failure, over REST or WebSocket, is a stable code with a readable message. The browser can act on the code, and the user never
-    sees a Python traceback.
+    An invalid graph or a failed run comes back the same way over REST and WebSocket: a stable code with a readable message. The browser
+    can act on the code, and the user never sees a Python traceback.
   </p>
 
   <h2 id="testing">Testing it without a GPU</h2>
@@ -103,7 +103,7 @@ cached_output = self.cache.get(node_id, content_hash)`;
     Diffusion models are too big for a free CI machine, so the tests swap the node library for six small nodes that behave predictably:
     one makes a picture, one reports progress, one always fails. Against those, the real server and the real editor are driven by a real
     browser: drag, connect, run, cancel, fail. <Claim id="nf.tests" /> backend tests, the front end's unit tests, the browser tests and the
-    linters run on every push.
+    linters run on every pull request.
   </p>
 
   <h2 id="limits">Limits</h2>

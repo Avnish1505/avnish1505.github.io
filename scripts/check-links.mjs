@@ -47,10 +47,34 @@ for (const [file, text] of html) {
   }
 }
 
+// Follows redirects and keeps cookies on the way. Streamlit sends every new visitor through a page that sets
+// one, and without it the redirects go round in a circle.
+async function open(start) {
+  const cookies = [];
+  let url = new URL(start);
+  for (let hop = 0; hop < 12; hop++) {
+    const mine = cookies.filter((c) => url.hostname === c.host || url.hostname.endsWith(`.${c.host}`)).map((c) => c.pair);
+    const res = await fetch(url, {
+      redirect: 'manual',
+      headers: { 'user-agent': 'Mozilla/5.0 (link check for avnish1505.github.io)', ...(mine.length && { cookie: mine.join('; ') }) },
+      signal: AbortSignal.timeout(20_000),
+    });
+    const next = res.headers.get('location');
+    if (res.status < 300 || res.status >= 400 || !next) return res;
+    await res.body?.cancel();
+    for (const c of res.headers.getSetCookie()) {
+      const host = c.match(/;\s*domain=\.?([^;]+)/i)?.[1].trim() ?? url.hostname;
+      cookies.push({ host, pair: c.split(';')[0] });
+    }
+    url = new URL(next, url);
+  }
+  throw Object.assign(new Error(), { name: 'too many redirects' });
+}
+
 async function status(url) {
   for (let attempt = 0; ; attempt++) {
     try {
-      const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (link check for avnish1505.github.io)' }, signal: AbortSignal.timeout(20_000) });
+      const res = await open(url);
       await res.body?.cancel();
       if (res.status >= 200 && res.status < 500) return res.status;
       if (attempt === 2) return res.status || 'no response';

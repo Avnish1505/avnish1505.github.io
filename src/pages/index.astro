@@ -139,8 +139,8 @@ const jsonLd = {
         <h3><a href="/work/startup-success-predictor/">Startup Success Predictor</a></h3>
         <p>Estimates whether a startup will be acquired or go public, and explains every answer. Live app, API and a browser version.</p>
         <Correction>
-          <Claim id="sp.auc.full" slot="was" />
-          <Claim id="sp.auc.clean" slot="now" />
+          <Claim id="sp.app.full" slot="was" />
+          <Claim id="sp.app.clean" slot="now" />
           AUC on companies newer than any it trained on. The higher score used funding totals recorded after the outcome was known, so
           the app runs on the lower one.
         </Correction>
@@ -153,7 +153,8 @@ const jsonLd = {
         </ul>
       </div>
       <Shot src={startupShot} sizes={half} alt="The app's result for one startup: a calibrated probability of 63.8 percent with its confidence interval, marked as insufficient confidence, above a bar chart of what pushed it up or down.">
-        The real app. At 63.8% it is under the confidence the user asked for, so it declines to call it.
+        The real app. At 63.8% it is under the confidence the user asked for, so it declines to call it. Its free host puts it to sleep
+        between visits, and waking it takes about a minute.
       </Shot>
     </article>
 

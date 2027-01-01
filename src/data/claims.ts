@@ -72,6 +72,7 @@ const OBP = (n: number, match: string) => line('Omitbench', commits.omitbenchFix
 const SP = (n: number, match: string) => line('startup-success-predictor', commits.startup, 'README.md', n, match);
 const SPD = (n: number, match: string) => line('startup-success-predictor', commits.startup, 'DATA_CARD.md', n, match);
 const SPR = (n: number, match: string) => line('startup-success-predictor', commits.startup, 'RETRIEVAL_EVAL.md', n, match);
+const SPM = (n: number, match: string) => line('startup-success-predictor', commits.startup, 'MODEL_CARD.md', n, match);
 const PD = (n: number, match: string) => line('plant-disease-detector', commits.plant, 'README.md', n, match);
 
 const CF_DERIVED = (derivation: string, split: 'val' | 'test'): DerivedSource => ({
@@ -272,6 +273,9 @@ export const claims = {
   'sp.base.test': { value: '26.7%', label: 'acquired or public, test split', source: SPD(50, 'positive rate **26.7%**') },
   'sp.auc.full': { value: '0.8339', label: 'test AUC with funding fields recorded after the outcome', source: SP(72, '| hist_gradient_boosting_full | full | 0.7880 ± 0.0094 | 0.8339 |') },
   'sp.auc.clean': { value: '0.7983', label: 'test AUC without them', source: SP(73, '| hist_gradient_boosting_clean | clean | 0.7363 ± 0.0096 | 0.7983 |') },
+  'sp.app.full': { value: '0.8267', label: 'test AUC of the app\'s calibrated model with the leaky fields', source: SPM(54, 'full `0.8267`') },
+  'sp.app.clean': { value: '0.7968', label: 'test AUC of the app\'s calibrated model without them', source: SPM(54, 'clean `0.7968`') },
+  'sp.fit': { value: '8,537', label: 'companies the app\'s models were fitted on', source: line('startup-success-predictor', commits.startup, 'models/production/hist_gradient_boosting_clean_calibrated_metadata.json', 14, '"n_train_fit": 8537') },
   'sp.lr.full': { value: '0.8496', label: 'test AUC, logistic regression with the leaky fields', source: SP(70, '| logistic_regression_full | full | 0.7777 ± 0.0094 | **0.8496** |') },
   'sp.lr.clean': { value: '0.8022', label: 'test AUC, logistic regression without them', source: SP(71, '| logistic_regression_clean | clean | 0.7272 ± 0.0093 | 0.8022 |') },
   'sp.brier.before': { value: '0.1433', label: 'Brier score before calibration (leaky model, lower is better)', source: SP(83, '| Before calibration | **0.1433** |') },

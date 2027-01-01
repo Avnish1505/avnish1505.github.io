@@ -11,7 +11,7 @@ import { liveApp } from '../../data/content';
 import type { ClaimId } from '../../data/claims';
 
 const sources: ClaimId[] = [
-  'sp.raw', 'sp.rows', 'sp.train', 'sp.test', 'sp.base.train', 'sp.base.test', 'sp.auc.full', 'sp.auc.clean', 'sp.lr.full', 'sp.lr.clean',
+  'sp.raw', 'sp.rows', 'sp.train', 'sp.test', 'sp.base.train', 'sp.base.test', 'sp.app.full', 'sp.app.clean', 'sp.auc.full', 'sp.auc.clean', 'sp.lr.full', 'sp.lr.clean',
   'sp.calib.n', 'sp.brier.before', 'sp.brier.after', 'sp.embed', 'sp.r3', 'sp.r5', 'sp.usa', 'sp.tests',
 ];
 const toc = [
@@ -36,11 +36,11 @@ CLEAN_CATEGORICAL_FEATURES = ["country_code", "region", "primary_category"]`;
   dek="Estimates whether a startup will be acquired or go public, from what was known at the start. The hard part was finding out which columns weren't."
   description="A calibrated gradient-boosting model on 13,334 Crunchbase companies with a time-based split. Funding columns recorded after the outcome inflated the AUC, so the deployed app runs without them."
   year="2026"
-  status="Live Streamlit app. The API runs locally and in tests."
+  status="Deployed on Streamlit's free tier, which puts it to sleep between visits. Press the button there and it wakes in about a minute. The API runs locally and in tests."
   stack={['Python', 'scikit-learn', 'SHAP', 'pandas', 'FastAPI', 'Streamlit', 'Plotly', 'pytest', 'GitHub Actions']}
   links={[
-    { label: 'Live app', href: liveApp },
     { label: 'Run the model here', href: '/playground/#startup' },
+    { label: 'Live app', href: liveApp },
     { label: 'Code', href: 'https://github.com/Avnish1505/startup-success-predictor' },
   ]}
   sources={sources}
@@ -79,9 +79,9 @@ CLEAN_CATEGORICAL_FEATURES = ["country_code", "region", "primary_category"]`;
   </p>
   <CodeBlock code={leak} label="src/data/schema.py" del={[2]} />
   <Correction>
-    <Claim id="sp.auc.full" slot="was" />
-    <Claim id="sp.auc.clean" slot="now" />
-    Test AUC with and without the three columns. The app and the API use the lower one by default, and the leaky model stays available as
+    <Claim id="sp.app.full" slot="was" />
+    <Claim id="sp.app.clean" slot="now" />
+    Test AUC of the app's model with and without the three columns. The app and the API use the lower one by default, and the leaky model stays available as
     a labelled demonstration.
   </Correction>
   <p>
@@ -108,6 +108,10 @@ CLEAN_CATEGORICAL_FEATURES = ["country_code", "region", "primary_category"]`;
   <p>
     Two things stand out. Both families lose three to five points without the leak. And logistic regression does as well as the trees, or
     slightly better. With five inputs there isn't much for a bigger model to find.
+  </p>
+  <p>
+    These were fitted on the whole training part. The app's two models give up a fifth of it for the calibration below, and score
+    <Claim id="sp.app.full" /> with the leak and <Claim id="sp.app.clean" /> without.
   </p>
 
   <h2 id="calibration">The calibration that didn't help</h2>
@@ -147,7 +151,7 @@ CLEAN_CATEGORICAL_FEATURES = ["country_code", "region", "primary_category"]`;
     <li><strong>The data ends in 2015.</strong> Nothing here has been checked on companies from the 2020s.</li>
     <li><strong>Failures are under-reported.</strong> Companies that quietly stop often keep their old status, so the success rate in the data is too high.</li>
     <li><strong>Times change.</strong> <Claim id="sp.base.train" /> of the training companies succeeded and <Claim id="sp.base.test" /> of the newer test companies. Read the output as a ranking.</li>
-    <li><strong>It's mostly American.</strong> <Claim id="sp.usa" /> of the companies with a country are in the US.</li>
+    <li><strong>It's mostly American.</strong> <Claim id="sp.usa" /> of the companies in the app's country chart are in the US.</li>
     <li><strong>Important things are missing.</strong> The data says nothing about the investors, the product or its customers.</li>
     <li>It's an experiment, not investment advice.</li>
   </ul>

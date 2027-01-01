@@ -69,8 +69,8 @@ const v = view(model, s);
 
   <div class="notes">
     <p>
-      <strong>What you're running.</strong> 100 boosted trees for each model, trained on <Claim id="sp.train" /> companies and
-      exported from the repository. Before this site is published, a check replays 300 inputs and fails if any answer differs from
+      <strong>What you're running.</strong> The app's own two models, exported from its repository: 100 boosted trees each, fitted on
+      <Claim id="sp.fit" /> companies and calibrated on <Claim id="sp.calib.n" /> others. Before this site is published, a check replays 300 inputs and fails if any answer differs from
       scikit-learn's. The bars are exact Shapley values, checked against the shap library.
     </p>
     <p>

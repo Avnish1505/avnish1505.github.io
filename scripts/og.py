@@ -30,7 +30,7 @@ CARDS = {
     "cancer-fusion": ("Cancer Fusion AI", "A skin-lesion classifier that failed on outside images, and the rebuild.", "0.653", "0.782", "balanced accuracy on the ISIC 2018 test set"),
     "aegisops": ("AegisOps", "Flood response planning where checks can stop a plan and two people have to agree.", "A language model writes the plan", "A solver does", ""),
     "omitbench": ("OmitBench", "A benchmark for what coding agents leave out without saying so.", "An LLM judge beats my detector", "Only on test code", ""),
-    "startup": ("Startup Success Predictor", "A live model, without the columns that gave the answer away.", "0.8339", "0.7983", "test AUC with and without leaked funding data"),
+    "startup": ("Startup Success Predictor", "A live model, without the columns that gave the answer away.", "0.8267", "0.7968", "test AUC with and without leaked funding data"),
     "neural-forge": ("NeuralForge", "A visual editor for image-generation pipelines that only repeats what changed.", "", "React Flow, FastAPI, WebSockets", ""),
     "cinemind": ("CineMind", "A film recommender that beat a perfect oracle, which can't happen.", "0.1844", "0.1384", "Recall@10 once the features stopped seeing the answer"),
     "integrity-analyzer": ("Integrity Analyzer", "Finds safety checks that AI-written code defines and never calls.", "The tests pass", "The check never runs", ""),

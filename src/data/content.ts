@@ -28,7 +28,7 @@ export const posts = [
   {
     key: 'omitbench',
     title: 'The detector that lost: building OmitBench',
-    date: 'August 2026, corrected December 2026',
+    date: 'August 2026, corrected January 2027',
     href: 'https://avnish1505.github.io/omitbench-engineering-blog/',
     summary: "A benchmark for silent omissions in AI-agent code patches, and the measurements that didn't flatter it.",
   },
