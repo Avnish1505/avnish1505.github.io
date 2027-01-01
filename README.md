@@ -46,6 +46,7 @@ The checks need Node 22.18 or newer and a network connection.
 | Architecture diagrams | `src/data/architecture.ts`, then `npm run pin:architecture` to find the line numbers |
 | Any number | `src/data/claims.ts`, then `npm run check:claims` |
 | Colours, type, spacing | `src/styles/global.css` |
+| Logo | `public/favicon.svg`, then `npm run icons`, and raise `?v=` in `src/layouts/Base.astro` |
 | Photo | `src/assets/avnish.jpg` (square) |
 | Screenshots | `src/assets/shots/`. They are captures of the real apps |
 | Link preview cards | `python scripts/og.py` (the numbers in it are copied from `claims.ts`) |

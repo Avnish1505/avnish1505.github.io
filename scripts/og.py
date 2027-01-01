@@ -1,4 +1,4 @@
-"""Generate the Open Graph cards (1200x630) that show up in link previews, and the icons.
+"""Generate the Open Graph cards (1200x630) that show up in link previews.
 
 Run after changing the headline, a page title, or a number shown here:
     npm ci && pip install pillow fonttools brotli
@@ -131,22 +131,9 @@ def default():
     return img
 
 
-def icon(size=180):
-    s = size / 32
-    img = Image.new("RGB", (size, size), BG)
-    d = ImageDraw.Draw(img)
-    d.rectangle((7 * s, 8.5 * s, 25 * s, 14 * s), fill=(107, 112, 120))
-    d.rectangle((5 * s, 10.2 * s, 27 * s, 12.3 * s), fill=BAD)
-    d.rectangle((7 * s, 18 * s, 25 * s, 23.5 * s), fill=ACCENT)
-    return img
-
-
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     default().save(OUT / "default.png", optimize=True)
     for key, parts in CARDS.items():
         card(*parts).save(OUT / f"{key}.png", optimize=True)
-    icon().save(ROOT / "public" / "apple-touch-icon.png", optimize=True)
-    # Browsers ask for this one when a PDF is opened on its own.
-    icon(192).save(ROOT / "public" / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
-    print(f"wrote {len(CARDS) + 1} cards and the icons")
+    print(f"wrote {len(CARDS) + 1} cards")
