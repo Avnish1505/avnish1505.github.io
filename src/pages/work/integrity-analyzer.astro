@@ -29,8 +29,10 @@ const late = `def dispatch(plan):
   dek="Static analysis for safety checks that AI-generated code defines but never runs."
   description="A deterministic static analyzer for silent implementation integrity failures in AI-generated Python: safety checks that are written but never called."
   year="2026"
+  status="Working tool with a small benchmark. It runs in your browser on the demo page."
   stack={['Python', 'AST analysis', 'pytest', 'GitHub Actions']}
   links={[
+    { label: 'Live demo', href: '/try/' },
     { label: 'Preprint', href: papers.iia.pdf },
     { label: 'Project page', href: papers.iia.page },
     { label: 'Code', href: papers.iia.code },
@@ -98,8 +100,8 @@ const late = `def dispatch(plan):
     The false negative matters most. The gate is called, but in a branch that does not run before the guarded operation.
   </p>
   <CodeBlock code={late} label="the shape of the miss" del={[2]} hot={[4]} />
+  <p class="muted small after-code">An illustration of the pattern, not the benchmark file.</p>
   <p>
-    <span class="illustrative">Illustrative, not the benchmark file.</span>{' '}
     The analyzer asks whether the gate's name is in the operation's call set. It is, so the file is reported clean. Being in a call
     set is not the same as running before the action, and no threshold fixes that. It is the one error in the direction that
     ships an unguarded operation.
@@ -126,9 +128,9 @@ pytest`} />
 
 <style>
   :global(.m-good) {
-    color: var(--mint);
+    color: var(--accent);
   }
   :global(.m-bad) {
-    color: var(--rose);
+    color: var(--bad);
   }
 </style>

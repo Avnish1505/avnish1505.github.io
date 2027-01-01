@@ -1,0 +1,98 @@
+---
+import Base from '../layouts/Base.astro';
+import Explorer from '../components/Explorer.astro';
+import { systems } from '../data/architecture';
+---
+<Base title="Architecture explorer" description="Six of my systems as diagrams you can click: what each part does, why it is built that way, where it fails, and the line of code behind it." ogImage="/og/architecture.png">
+  <header class="page-head">
+    <h1>Architecture explorer</h1>
+    <p class="lede">
+      Six systems, part by part. Choose one and press any box to see what it does, why it's built that way and where it fails. The
+      file name opens the code at that line.
+    </p>
+  </header>
+
+  <div id="picker">
+  <div class="tabs" id="tabs" role="group" aria-label="Choose a system">
+    {systems.map((s, i) => <button type="button" class="btn" data-system={s.key} aria-pressed={i === 0 ? 'true' : 'false'}>{s.name}</button>)}
+  </div>
+
+  <div id="systems">
+    {systems.map((s) => (
+      <section class="system" id={s.key} aria-labelledby={`${s.key}-heading`}>
+        <div class="head">
+          <h2 id={`${s.key}-heading`}>{s.name}</h2>
+          <p>{s.line}</p>
+        </div>
+        <Explorer system={s.key} />
+        <p class="more">
+          {s.page && <a href={s.page}>Case study<span class="sr-only">: {s.name}</span></a>}
+          <a href={`https://github.com/Avnish1505/${s.repo}`}>Code<span class="sr-only">: {s.name}</span></a>
+        </p>
+      </section>
+    ))}
+  </div>
+  </div>
+</Base>
+
+<style>
+  .tabs {
+    display: none;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 2.25rem;
+  }
+  .system {
+    scroll-margin-top: calc(var(--topbar-h) + 24px);
+  }
+  .system + .system {
+    margin-top: 4.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line-strong);
+  }
+  .head {
+    margin-bottom: 1.75rem;
+  }
+  .head h2 {
+    margin-bottom: 0.5rem;
+  }
+  .head p {
+    color: var(--text-dim);
+    margin: 0;
+  }
+  .more {
+    display: flex;
+    gap: 1.5rem;
+    margin: 1.25rem 0 0;
+  }
+  .tabbed .tabs {
+    display: flex;
+  }
+  .tabbed .system + .system {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .tabbed .system:not(.shown) {
+    display: none;
+  }
+</style>
+
+<script>
+  // One system at a time. The address carries the choice, so a link can point at any of them.
+  const picker = document.getElementById('picker')!;
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#tabs button')];
+  const sections = [...document.querySelectorAll<HTMLElement>('.system')];
+  const show = (key: string) => {
+    const known = sections.some((s) => s.id === key) ? key : sections[0].id;
+    sections.forEach((s) => s.classList.toggle('shown', s.id === known));
+    tabs.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.system === known)));
+  };
+  picker.classList.add('tabbed');
+  show(location.hash.slice(1));
+  tabs.forEach((t) => t.addEventListener('click', () => {
+    show(t.dataset.system!);
+    history.replaceState(null, '', `#${t.dataset.system}`);
+  }));
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+</script>

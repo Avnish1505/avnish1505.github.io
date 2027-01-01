@@ -62,7 +62,7 @@
     <p class="meta">Python, AST analysis, mutation testing, LLM-as-judge evaluation, bootstrap CIs, GitHub Actions<span class="sep">|</span><a href="https://github.com/Avnish1505/Omitbench">github.com/Avnish1505/Omitbench</a><span class="sep">|</span><a href="https://avnish1505.github.io/omitbench-engineering-blog/">engineering blog</a></p>
     <ul>
       <li>Built a labelled corpus by mutating merged commits from 8 Python libraries into three omission classes: 310 instances, 2,184 requirements per detector, 27.9% base rate, with a CI canary that fails if any detector sees the gold patch.</li>
-      <li>The headline result went against my thesis: the AST detector beats a no-AST grep baseline (ΔMCC +0.128) and a reasoning LLM judge (+0.111) but <b>loses to a mid-tier judge, −0.202</b> (paired bootstrap CI excludes zero). MCC was pre-committed: flag-everything scores F1 0.44, MCC 0.000.</li>
+      <li>The headline result went against my thesis: the AST detector beats a no-AST grep baseline (ΔMCC +0.128) and a reasoning LLM judge (+0.111) but <b>loses to a mid-tier judge, −0.202</b> (paired bootstrap CI excludes zero). A later split traced that loss to test code; on library code alone neither clearly wins.</li>
       <li>Swapping oracle requirements for LLM-extracted ones (a $0.06 run) dropped MCC from +0.499 to −0.935, which put the bottleneck in extraction, not detection. A pre-registered test of TypeSafe’s Jev judge found strong ranking (AUROC 0.936) but failed calibration (ECE 0.323).</li>
       <li>Shipped the AST detector as a GitHub Action PR gate (p95 26.5 ms, 155 tests in CI) because it meets the 0.80 precision bar at 2.6× lower FPR than the winning judge; a gate that cries wolf gets switched off. Two detectors that missed a pre-agreed bar were retired.</li>
     </ul>
@@ -73,7 +73,7 @@
     <p class="meta">Python, OR-Tools CP-SAT, OSRM, LLMs, FastAPI, PostGIS, OpenTelemetry, React, Docker<span class="sep">|</span><a href="https://github.com/Avnish1505/aegisops-ai">github.com/Avnish1505/aegisops-ai</a><span class="sep">|</span><a href="https://avnish1505.github.io/aegisops-ai-blog/">engineering blog</a></p>
     <ul>
       <li>Replaced LLM-generated resource allocation with a CP-SAT solver over OSRM road travel times on real Lucknow OpenStreetMap data (270 hospitals, 27 police and 3 fire stations); infeasible operator constraints are named, not silently dropped.</li>
-      <li>Every plan passes 19 pure-function checks before a person sees it, and fault injection <b>caught 650/650 faults</b> across 13 classes with 0 of 50 clean plans falsely blocked. The LLM only reads English, Hindi and Hinglish reports under a JSON schema; unquotable fields are dropped.</li>
+      <li>Every plan passes 19 pure-function checks before a person sees it, and fault injection <b>caught 650/650 faults</b> across 13 classes with 0 of 50 clean plans falsely blocked. The LLM only reads English, Hindi and Hinglish reports under a JSON schema and drops fields it can’t quote (run on mock output so far).</li>
       <li>A proposer cannot approve their own plan (JWT roles), every decision lands in a hash-chained audit log and replays to the same verdict, and one OpenTelemetry trace spans each decision. 1,173 passing Python tests, plus Playwright and axe accessibility checks in CI.</li>
     </ul>
   </div>

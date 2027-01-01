@@ -8,7 +8,7 @@ interface Props {
 const items = [...new Set(Astro.props.ids)].map((id) => ({ id, ...claims[id] }));
 ---
 <section class="sources" id="sources" aria-labelledby="sources-heading">
-  <h2 id="sources-heading">Where each number comes from</h2>
+  <h2 id="sources-heading">Sources for the numbers</h2>
   <p class="muted small">
     Links point to a fixed commit, so they keep showing the same evidence after the project moves on.
     A check in this site's CI downloads each file and fails the build if a number no longer matches.
@@ -35,10 +35,10 @@ const items = [...new Set(Astro.props.ids)].map((id) => ({ id, ...claims[id] }))
   .sources {
     margin-top: 4.5rem;
     padding-top: 2rem;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line-strong);
   }
-  h2 {
-    margin-bottom: 0.6rem;
+  .sources h2#sources-heading {
+    margin: 0 0 0.6rem;
   }
   .sources > p {
     margin-bottom: 1.25rem;
@@ -46,7 +46,7 @@ const items = [...new Set(Astro.props.ids)].map((id) => ({ id, ...claims[id] }))
   .scroll {
     overflow-x: auto;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius);
     background: var(--bg-raised);
   }
   table {
@@ -57,7 +57,7 @@ const items = [...new Set(Astro.props.ids)].map((id) => ({ id, ...claims[id] }))
   }
   th {
     text-align: left;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--text-dim);
     padding: 10px 14px;
     background: var(--bg-sunk);
@@ -69,12 +69,12 @@ const items = [...new Set(Astro.props.ids)].map((id) => ({ id, ...claims[id] }))
   }
   .v {
     white-space: nowrap;
-    font-weight: 700;
-    color: var(--yellow);
+    font-weight: 600;
+    color: var(--accent);
   }
   td a {
     font-family: var(--mono);
-    font-size: 0.76rem;
+    font-size: 0.84rem;
     overflow-wrap: anywhere;
   }
   code {

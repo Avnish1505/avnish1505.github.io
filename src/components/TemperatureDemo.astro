@@ -51,7 +51,7 @@ const p0 = softmax(1);
       </li>
     ))}
   </ol>
-  <p class="argmax hand" aria-live="polite">Prediction: mel, at every T. Confidence: <span id="t-conf">{p0[4].toFixed(2)}</span></p>
+  <p class="argmax" aria-live="polite">Prediction: mel, at every T. Confidence: <span id="t-conf">{p0[4].toFixed(2)}</span></p>
 
   <figcaption>
     <span class="illustrative">Illustrative logits for one image.</span>{' '}
@@ -62,7 +62,7 @@ const p0 = softmax(1);
 
 <style>
   .temp :global(.t-var) {
-    color: var(--yellow);
+    color: var(--accent);
   }
   .control {
     display: grid;
@@ -72,12 +72,12 @@ const p0 = softmax(1);
     margin: 0.6rem 0 1rem;
   }
   .control label {
-    font-weight: 650;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     min-width: 5.5rem;
   }
   .control output {
-    color: var(--yellow);
+    color: var(--accent);
   }
   .t-buttons {
     grid-column: 1 / -1;
@@ -87,7 +87,7 @@ const p0 = softmax(1);
   }
   input[type='range'] {
     width: 100%;
-    accent-color: var(--yellow);
+    accent-color: var(--accent);
   }
   .bars {
     list-style: none;
@@ -110,12 +110,12 @@ const p0 = softmax(1);
   }
   .k b {
     font-family: var(--mono);
-    font-size: 0.8rem;
+    font-size: 0.84rem;
     font-weight: 600;
   }
   .nm {
     color: var(--text-faint);
-    font-size: 0.76rem;
+    font-size: 0.84rem;
   }
   .track {
     height: 12px;
@@ -131,10 +131,10 @@ const p0 = softmax(1);
     transition: width 120ms linear;
   }
   .top .fill {
-    background: var(--yellow);
+    background: var(--accent);
   }
   .top b {
-    color: var(--yellow);
+    color: var(--accent);
   }
   .pv {
     text-align: right;
@@ -142,8 +142,8 @@ const p0 = softmax(1);
   }
   .argmax {
     margin: 0.8rem 0 0;
-    font-size: 1.35rem;
-    color: var(--yellow);
+    font-weight: 500;
+    color: var(--accent);
   }
   @media (max-width: 34rem) {
     .bar {

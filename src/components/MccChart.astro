@@ -3,11 +3,11 @@ import Claim from './Claim.astro';
 import { claims, type ClaimId } from '../data/claims';
 
 // Detectors in the order a reader should meet them: baselines, then the result.
-const rows: { name: string; note: string; mcc: ClaimId; ci: ClaimId; mine?: boolean; won?: boolean; hand?: string }[] = [
+const rows: { name: string; note: string; mcc: ClaimId; ci: ClaimId; mine?: boolean; won?: boolean }[] = [
   { name: 'Line grep, no AST', note: 'B3 baseline', mcc: 'ob.mcc.b3', ci: 'ob.ci.b3' },
   { name: 'Reasoning LLM judge', note: 'B4, gpt-oss-120b', mcc: 'ob.mcc.b4', ci: 'ob.ci.b4' },
-  { name: 'My deterministic detector', note: 'P1', mcc: 'ob.mcc.p1', ci: 'ob.ci.p1', mine: true, hand: 'mine' },
-  { name: 'Mid-tier LLM judge', note: 'B5', mcc: 'ob.mcc.b5', ci: 'ob.ci.b5', won: true, hand: 'beat me' },
+  { name: 'My deterministic detector', note: 'P1', mcc: 'ob.mcc.p1', ci: 'ob.ci.p1', mine: true },
+  { name: 'Mid-tier LLM judge', note: 'B5', mcc: 'ob.mcc.b5', ci: 'ob.ci.b5', won: true },
 ];
 
 const MAX = 0.8;
@@ -20,8 +20,9 @@ const ticks = [0, 0.2, 0.4, 0.6, 0.8];
   <div class="plot" role="table" aria-label="MCC with 95% confidence intervals">
     <div class="row head" role="row">
       <span role="columnheader" class="lbl">Detector</span>
-      <span role="columnheader" class="track axis" aria-hidden="true">
-        {ticks.map((t) => <span class="tick" style={`left:${pct(t)}`}>{t.toFixed(1)}</span>)}
+      <span role="columnheader" class="track axis">
+        <span class="sr-only">95% interval</span>
+        {ticks.map((t) => <span class="tick" aria-hidden="true" style={`left:${pct(t)}`}>{t.toFixed(1)}</span>)}
       </span>
       <span role="columnheader" class="val">MCC</span>
     </div>
@@ -35,7 +36,6 @@ const ticks = [0, 0.2, 0.4, 0.6, 0.8];
             {ticks.map((t) => <span class="grid" style={`left:${pct(t)}`} />)}
             <span class="ci" style={`left:${pct(lo)};width:calc(${pct(hi)} - ${pct(lo)})`} />
             <span class="dot" style={`left:${pct(m)}`} />
-            {r.hand && <span class="hand-note" style={r.won ? `right:calc(100% - ${pct(lo)} + 10px)` : `left:calc(${pct(hi)} + 10px)`} aria-hidden="true">{r.hand}</span>}
           </span>
           <span role="cell" class="val"><Claim id={r.mcc} /></span>
         </div>
@@ -44,7 +44,7 @@ const ticks = [0, 0.2, 0.4, 0.6, 0.8];
   </div>
   <figcaption>
     Bars are 95% cluster-bootstrap intervals. Flagging everything scores <Claim id="ob.mcc.flagAll" />.
-    The paired difference between my detector and the mid-tier judge is <Claim id="ob.delta.b5" />, and its interval excludes zero.
+    Overall, the paired difference between my detector and the mid-tier judge is <Claim id="ob.delta.b5" />, and its interval excludes zero.
   </figcaption>
 </figure>
 
@@ -63,7 +63,7 @@ const ticks = [0, 0.2, 0.4, 0.6, 0.8];
   }
   .head {
     color: var(--text-faint);
-    font-size: 0.78rem;
+    font-size: 0.84rem;
   }
   .lbl {
     display: flex;
@@ -71,10 +71,10 @@ const ticks = [0, 0.2, 0.4, 0.6, 0.8];
   }
   .note {
     color: var(--text-faint);
-    font-size: 0.78rem;
+    font-size: 0.84rem;
   }
   .mine .lbl {
-    font-weight: 650;
+    font-weight: 600;
   }
   .track {
     position: relative;
@@ -114,35 +114,19 @@ const ticks = [0, 0.2, 0.4, 0.6, 0.8];
     border: 2px solid var(--text-dim);
   }
   .mine .ci {
-    background: var(--yellow);
+    background: var(--accent);
     height: 5px;
   }
   .mine .dot {
-    background: var(--yellow);
-    border-color: var(--yellow);
+    background: var(--accent);
+    border-color: var(--accent);
   }
   .won .ci {
-    background: var(--rose);
+    background: var(--text-dim);
     height: 4px;
   }
   .won .dot {
-    border-color: var(--rose);
-  }
-  .hand-note {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-58%) rotate(-3deg);
-    font-family: var(--hand);
-    font-weight: 700;
-    font-size: 1.2rem;
-    line-height: 1;
-    white-space: nowrap;
-  }
-  .mine .hand-note {
-    color: var(--yellow);
-  }
-  .won .hand-note {
-    color: var(--rose);
+    border-color: var(--text);
   }
   .val {
     text-align: right;

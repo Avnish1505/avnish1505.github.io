@@ -1,0 +1,95 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { notes, posts } from '../../data/content';
+
+const logs = (await getCollection('logs')).sort((a, b) => +b.data.date - +a.data.date);
+const day = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<Base title="Build logs" description="What broke in my projects, how I found it, and what I would do differently. Each log links to the evidence." ogImage="/og/logs.png">
+  <header class="page-head">
+    <h1>Build logs</h1>
+    <p class="lede">What broke, how I found it, and what I'd do differently. Each one links to the file that proves it.</p>
+  </header>
+
+  <ul class="list">
+    {logs.map((l) => (
+      <li>
+        <p class="meta"><time datetime={l.data.date.toISOString().slice(0, 10)}>{day(l.data.date)}</time><br />{l.data.project}</p>
+        <div>
+          <h2><a href={`/logs/${l.id}/`}>{l.data.title}</a></h2>
+          <p>{l.data.summary}</p>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <section class="band" id="writing" aria-labelledby="writing-heading">
+    <div class="band-head">
+      <h2 id="writing-heading">Longer write-ups</h2>
+      <p>Each has its own site, with the figures and the full story.</p>
+    </div>
+    <ul class="list">
+      {posts.map((p) => (
+        <li>
+          <p class="meta">{p.date}</p>
+          <div>
+            <h3><a href={p.href}>{p.title}</a></h3>
+            <p>{p.summary}</p>
+          </div>
+        </li>
+      ))}
+      <li>
+        <p class="meta">Study notes</p>
+        <div>
+          <h3><a href={notes.href}>{notes.title}</a></h3>
+          <p>{notes.summary}</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .list li {
+    display: grid;
+    gap: 0.4rem 3rem;
+    padding: 1.6rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .list li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .list h2 {
+    font-size: 1.45rem;
+    margin-bottom: 0.4rem;
+  }
+  .list h3 {
+    margin-bottom: 0.35rem;
+  }
+  .list p {
+    margin: 0;
+    color: var(--text-dim);
+  }
+  .list h2 a,
+  .list h3 a {
+    text-decoration-color: transparent;
+  }
+  .list h2 a:hover,
+  .list h3 a:hover {
+    text-decoration-color: currentColor;
+  }
+  .meta {
+    font-size: 0.95rem;
+  }
+  @media (min-width: 52rem) {
+    .list li {
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+  }
+</style>

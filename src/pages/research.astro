@@ -3,72 +3,98 @@ import Base from '../layouts/Base.astro';
 import Claim from '../components/Claim.astro';
 import { papers } from '../data/content';
 ---
-<Base title="Research" description="A preprint on detecting silent implementation integrity failures in AI-generated code, and a co-authored conference paper on AI in law.">
-  <p class="page-note hand">Papers, and what each one claims.</p>
-  <h1 class="page-title">Research</h1>
+<Base title="Research" description="A preprint on safety checks that AI-generated code defines but never runs, and a co-authored conference paper on AI in law.">
+  <header class="page-head">
+    <h1>Research</h1>
+    <p class="lede">What each paper claims, what I did in it, and what it doesn't show.</p>
+  </header>
 
   <article class="paper">
     <h2>{papers.iia.title}</h2>
-    <p class="meta">{papers.iia.authors}. {papers.iia.venue}</p>
-    <p>
-      A deterministic static analyzer for safety checks that AI-generated Python defines but never runs.
-      On a benchmark of <Claim id="iia.scenarios" /> scenarios it reaches MCC <Claim id="iia.mcc" /> against a string-presence
-      baseline whose precision and MCC are undefined, because it predicts one class for everything.
-      All five errors are reported, with what each one shows about the limits of intra-file analysis.
-    </p>
-    <ul class="links">
-      <li><a href={papers.iia.pdf}>PDF</a></li>
-      <li><a href={papers.iia.page}>Project page</a></li>
-      <li><a href={papers.iia.code}>Code</a></li>
-      <li><a href="/work/integrity-analyzer/">Case study</a></li>
-    </ul>
+    <dl>
+      <div><dt>Authors</dt><dd>{papers.iia.authors}</dd></div>
+      <div><dt>Status</dt><dd>Preprint, 2026. Not peer reviewed.</dd></div>
+      <div><dt>My part</dt><dd>Sole author.</dd></div>
+    </dl>
+    <div class="body">
+      <p>
+        AI assistants sometimes write a safety check and never connect it. The code runs, the tests pass, and the check does nothing. The
+        paper describes a deterministic static analyzer that looks for this in Python.
+      </p>
+      <p>
+        On a benchmark of <Claim id="iia.scenarios" /> scenarios it reaches a Matthews correlation of <Claim id="iia.mcc" />. The baseline, a
+        search for the function's name, flags nothing, so its score is undefined. All five of the analyzer's errors are in the paper, with
+        what each one says about the limits of looking at one file at a time.
+      </p>
+      <p class="limit">The benchmark is small and I wrote it myself. It says nothing about how common the problem is.</p>
+      <ul class="links">
+        <li><a href={papers.iia.pdf}>PDF<span class="sr-only"> of the integrity preprint</span></a></li>
+        <li><a href={papers.iia.page}>Project page</a></li>
+        <li><a href={papers.iia.code}>Code</a></li>
+        <li><a href="/work/integrity-analyzer/">Case study</a></li>
+        <li><a href="/try/">Run it in your browser</a></li>
+      </ul>
+    </div>
   </article>
 
   <article class="paper">
     <h2>{papers.law.title}</h2>
-    <p class="meta">{papers.law.authors}. {papers.law.venue}</p>
-    <p>
-      How AI is used in legal research, contract review, e-discovery and online dispute resolution, and how the
-      European Union, the United States and India are responding to it, including algorithmic bias and predictive justice.
-      I wrote the comparative analysis and the technical sections.
-    </p>
-    <ul class="links">
-      <li><a href={papers.law.pdf}>PDF</a></li>
-    </ul>
+    <dl>
+      <div><dt>Authors</dt><dd>{papers.law.authors}</dd></div>
+      <div><dt>Conference</dt><dd>{papers.law.venue.replace(/\.$/, '')}</dd></div>
+      <div><dt>My part</dt><dd>The comparative analysis and the technical sections.</dd></div>
+    </dl>
+    <div class="body">
+      <p>
+        How AI is used in legal research, contract review, e-discovery and online dispute resolution, and how the European Union, the
+        United States and India are responding to it. The paper also covers algorithmic bias and predictive justice.
+      </p>
+      <ul class="links">
+        <li><a href={papers.law.pdf}>PDF<span class="sr-only"> of the law paper</span></a></li>
+      </ul>
+    </div>
   </article>
 </Base>
 
 <style>
-  .page-note {
-    font-size: 1.6rem;
-    color: var(--yellow);
-    margin: 0 0 0.3rem;
-    transform: rotate(-2deg);
-    transform-origin: left;
-    display: inline-block;
-  }
-  .page-title {
-    font-size: clamp(2.1rem, 1.5rem + 3vw, 3.1rem);
-    line-height: 1.06;
-    letter-spacing: -0.024em;
-    font-weight: 750;
-    margin-bottom: 2.5rem;
-  }
   .paper {
-    margin-bottom: 2.4rem;
-    padding: 20px 20px 16px;
-    background: var(--bg-raised);
-    border: 1px solid var(--line);
-    border-radius: 14px;
+    display: grid;
+    gap: 1.25rem 4rem;
+    padding-block: 2.25rem 2.75rem;
+    border-top: 1px solid var(--line-strong);
   }
   .paper h2 {
-    font-size: 1.28rem;
-    line-height: 1.32;
-    max-width: 42ch;
+    font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.8rem);
+    max-width: 30ch;
   }
-  .meta {
-    font-size: 0.95rem;
+  dl {
+    margin: 0;
+    font-size: 0.97rem;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+  }
+  dt {
     color: var(--text-dim);
-    margin: 0.5rem 0 0.9rem;
+  }
+  dd {
+    margin: 0;
+  }
+  .limit {
+    color: var(--text-dim);
+  }
+  @media (min-width: 62rem) {
+    .paper {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-rows: auto 1fr;
+    }
+    .body {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
   }
 </style>

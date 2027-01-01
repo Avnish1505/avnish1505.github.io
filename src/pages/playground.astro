@@ -1,0 +1,63 @@
+---
+import Base from '../layouts/Base.astro';
+import StartupPlayground from '../components/StartupPlayground.astro';
+import ThresholdPlayground from '../components/ThresholdPlayground.astro';
+---
+<Base title="Machine learning playground" description="Run one of my models in your browser, move a decision threshold on 1,511 real predictions, and try to fool my code checkers. Nothing you enter leaves the page." ogImage="/og/playground.png">
+  <header class="page-head">
+    <h1>Playground</h1>
+    <p class="lede">
+      Real models and real predictions, running in this tab. Nothing you enter leaves the page, and each one says what it can't do.
+    </p>
+  </header>
+
+  <section class="band first" id="startup" aria-labelledby="startup-heading">
+    <div class="band-head">
+      <h2 id="startup-heading">What a leak is worth</h2>
+      <p>
+        Two versions of my startup model. Both see what was known at the beginning. One also sees funding totals that were written down
+        after the company had already succeeded or failed, and it scores better for that reason alone.
+      </p>
+    </div>
+    <StartupPlayground />
+  </section>
+
+  <section class="band" id="threshold" aria-labelledby="threshold-heading">
+    <div class="band-head">
+      <h2 id="threshold-heading">Where to draw the line</h2>
+      <p>
+        My skin-lesion classifier gives each image a score. Someone still has to decide how high is high enough to send a person to a
+        doctor. Drag the line and watch the two kinds of mistake trade places.
+      </p>
+    </div>
+    <ThresholdPlayground />
+  </section>
+
+  <section class="band" id="omissions" aria-labelledby="omissions-heading">
+    <div class="band-head">
+      <h2 id="omissions-heading">Try to fool my code checkers</h2>
+      <div>
+        <p>
+          An AI assistant says the work is done. Three tools check whether it is: a plain text search and two detectors I wrote, running as
+          the same Python that's on GitHub. Load a case or paste your own code.
+        </p>
+        <p class="cta"><a class="btn solid" href="/try/">Open the code checkers</a></p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .first {
+    margin-top: 0;
+  }
+  .cta {
+    margin-top: 1.25rem;
+  }
+  #omissions .band-head {
+    margin-bottom: 0;
+  }
+  #omissions p {
+    color: var(--text-dim);
+  }
+</style>

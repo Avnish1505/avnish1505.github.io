@@ -1,0 +1,264 @@
+---
+// The trade-off behind a screening flag, on real predictions for the ISIC 2018 test set.
+import { readFileSync } from 'node:fs';
+import { HI, LO, logit, thresholdView, type Scores } from '../scripts/threshold-view';
+
+const d: Scores = JSON.parse(readFileSync('public/data/isic2018-scores.json', 'utf8'));
+const z = logit(d.models.v2.threshold);
+const t = thresholdView(d);
+const r = t.read('v2', z);
+const { box, shapes } = t.draw('v2', z, false);
+---
+<section class="play" id="threshold-play" aria-label="Decision threshold">
+  <div class="bar-top">
+    <div class="group" role="group" aria-label="Model version">
+      <button type="button" class="btn" data-model="v1" aria-pressed="false">Version 1</button>
+      <button type="button" class="btn" data-model="v2" aria-pressed="true">Version 2</button>
+    </div>
+    <div class="group" role="group" aria-label="Jump to a threshold">
+      <button type="button" class="btn" data-jump="chosen" aria-pressed="true">The one I chose</button>
+      <button type="button" class="btn" data-jump="half" aria-pressed="false">50%</button>
+    </div>
+  </div>
+
+  <p class="status" id="th-status" role="status" hidden></p>
+  <div id="th-body">
+    <div class="chart">
+      <svg id="th-chart" viewBox={box} role="img" aria-label="How the 1,511 predictions are spread, malignant above and benign below, with the threshold between let through and flagged">
+        {shapes.map(({ tag: Tag, attrs, text }) => <Tag {...attrs}>{text}</Tag>)}
+      </svg>
+      <label class="slide"><span class="sr-only">Threshold</span><input type="range" id="th-range" min={LO} max={HI} step="any" value={z} aria-valuetext={r.spoken} autocomplete="off" /></label>
+    </div>
+    <p class="rule">Flag a lesion when the model gives it at least <strong id="th-at">{r.at}</strong> chance of being malignant.</p>
+    <dl class="read" aria-live="polite">
+      <div class="miss"><dt>Malignant lesions missed</dt><dd><span id="th-miss">{r.miss}</span> <small>of 307</small></dd></div>
+      <div><dt>Benign lesions flagged</dt><dd><span id="th-false">{r.wrong}</span> <small>of 1,204</small></dd></div>
+      <div><dt>False alarms for each one caught</dt><dd><span id="th-ratio">{r.ratio}</span></dd></div>
+    </dl>
+    <p class="says" id="th-says">{r.says}</p>
+  </div>
+
+  <div class="notes">
+    <p>
+      <strong>What you're looking at.</strong> Every prediction my classifier made on the official ISIC 2018 test images, recomputed from
+      the scores saved in the repository. "Malignant" means melanoma, basal cell carcinoma or actinic keratosis, which is a
+      precancer.
+    </p>
+    <p>
+      <strong>What it isn't.</strong> A diagnostic tool, or a way to pick a threshold. Picking one on test data is cheating. "The one I
+      chose" was fixed on validation images before these were scored, to catch 95% of malignant lesions there.
+    </p>
+  </div>
+  <noscript><p>This is the threshold I chose. Moving it needs JavaScript. The <a href="/work/cancer-fusion/">case study</a> has the same trade-off as a table.</p></noscript>
+</section>
+
+<style>
+  .bar-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px 24px;
+    margin-bottom: 1.5rem;
+  }
+  .group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .status {
+    color: var(--text-dim);
+  }
+  .status.bad {
+    color: var(--bad);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1000 / 300;
+    overflow: visible;
+  }
+  /* The taller phone drawing replaces the opening one, in space that is already set aside. */
+  @media (max-width: 40rem) {
+    svg {
+      aspect-ratio: 1000 / 432;
+    }
+  }
+  svg :global(.axis) {
+    stroke: var(--line-strong);
+  }
+  svg :global(.cut) {
+    stroke: var(--text);
+    stroke-width: 2;
+  }
+  /* Right answers are quiet, wrong ones are red. */
+  svg :global(.ok) {
+    fill: var(--text-faint);
+    opacity: 0.55;
+  }
+  svg :global(.hit) {
+    fill: var(--accent);
+  }
+  svg :global(.wrong) {
+    fill: var(--bad);
+  }
+  svg :global(text) {
+    font: 15px var(--sans);
+    fill: var(--text-dim);
+  }
+  svg :global(text.side) {
+    fill: var(--text);
+    font-weight: 500;
+  }
+  .slide {
+    display: block;
+    margin: 0.4rem -8px 0;
+  }
+  .rule {
+    margin: 0.9rem 0 1.5rem;
+    font-size: 1.1rem;
+  }
+  .rule strong {
+    font-variant-numeric: tabular-nums;
+  }
+  .read {
+    display: grid;
+    gap: 1.25rem 3rem;
+    margin: 0 0 1.25rem;
+  }
+  .read dt {
+    font-size: 0.95rem;
+    color: var(--text-dim);
+  }
+  .read dd {
+    margin: 0.1rem 0 0;
+    font-size: clamp(2.1rem, 1.6rem + 1.8vw, 3rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .read small {
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--text-dim);
+  }
+  .miss dd span {
+    color: var(--bad);
+  }
+  @media (min-width: 46rem) {
+    .read {
+      grid-template-columns: repeat(3, auto);
+      justify-content: start;
+      gap: 1.25rem 4rem;
+    }
+  }
+  .says {
+    min-height: 3.3em;
+    margin: 0;
+  }
+  .notes {
+    display: grid;
+    gap: 1rem 4rem;
+    margin-top: 1.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.95rem;
+    color: var(--text-dim);
+  }
+  .notes p {
+    margin: 0;
+  }
+  .notes strong {
+    color: var(--text);
+  }
+  @media (min-width: 56rem) {
+    .notes {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 40rem) {
+    svg :global(text) {
+      font-size: 34px;
+    }
+  }
+</style>
+
+<script>
+  import { logit, thresholdView, type Scores, type Shape } from '../scripts/threshold-view';
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const root = $('threshold-play');
+  const range = $('th-range') as HTMLInputElement;
+  const narrow = matchMedia('(max-width: 40rem)');
+
+  function make({ tag, attrs, text }: Shape) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  function begin(d: Scores) {
+    const view = thresholdView(d);
+    const button = (name: string) => root.querySelector<HTMLButtonElement>(`[data-jump="${name}"]`)!;
+    const models = [...root.querySelectorAll<HTMLButtonElement>('[data-model]')];
+    let model = 'v2';
+
+    function draw() {
+      const z = Number(range.value), r = view.read(model, z), { box, shapes } = view.draw(model, z, narrow.matches);
+      $('th-chart').setAttribute('viewBox', box);
+      $('th-chart').replaceChildren(...shapes.map(make));
+      $('th-at').textContent = r.at;
+      $('th-miss').textContent = r.miss;
+      $('th-false').textContent = r.wrong;
+      $('th-ratio').textContent = r.ratio;
+      $('th-says').textContent = r.says;
+      range.setAttribute('aria-valuetext', r.spoken);
+      models.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.model === model)));
+      button('chosen').setAttribute('aria-pressed', String(r.chosen));
+      button('half').setAttribute('aria-pressed', String(r.half));
+    }
+    const jump = (p: number) => {
+      range.value = String(logit(p));
+      draw();
+    };
+    models.forEach((b) => b.addEventListener('click', () => {
+      const wasChosen = button('chosen').getAttribute('aria-pressed') === 'true';
+      model = b.dataset.model!;
+      if (wasChosen) jump(d.models[model].threshold); else draw();
+    }));
+    button('chosen').addEventListener('click', () => jump(d.models[model].threshold));
+    button('half').addEventListener('click', () => jump(0.5));
+    range.addEventListener('input', draw);
+    range.addEventListener('keydown', (e) => {
+      // step="any" has no keyboard step of its own.
+      const by = { ArrowLeft: -0.1, ArrowDown: -0.1, ArrowRight: 0.1, ArrowUp: 0.1, PageDown: -0.6, PageUp: 0.6 }[e.key];
+      if (by === undefined) return;
+      e.preventDefault();
+      range.value = String(Number(range.value) + by);
+      draw();
+    });
+    narrow.addEventListener('change', draw);
+    draw();
+  }
+
+  async function start() {
+    try {
+      const res = await fetch('/data/isic2018-scores.json');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      begin(await res.json());
+    } catch (err) {
+      console.error(err);
+      const status = $('th-status');
+      status.classList.add('bad');
+      status.textContent = 'The predictions did not load, so the slider won’t change anything. Check your connection and reload the page.';
+      status.hidden = false;
+    }
+  }
+  const near = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) { near.disconnect(); start(); }
+  }, { rootMargin: '400px' });
+  near.observe(root);
+</script>

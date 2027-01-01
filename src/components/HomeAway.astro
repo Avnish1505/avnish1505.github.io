@@ -52,7 +52,7 @@ const shown = compact ? panels.slice(0, 1) : panels;
 const v = (id: ClaimId) => Number(claims[id].value);
 ---
 <figure class:list={['fig', 'ha', { compact }]} id={compact ? undefined : 'home-away'}>
-  <p class="fig-title">At home, then away</p>
+  <p class="fig-title">On its own test set, then on someone else’s</p>
   {!compact && (
     <div class="switch" role="tablist" aria-label="Metric">
       {shown.map((p, i) => (
@@ -176,11 +176,11 @@ const v = (id: ClaimId) => Number(claims[id].value);
     line-height: 1.2;
   }
   .lbl b {
-    font-weight: 700;
+    font-weight: 600;
   }
   .note {
     color: var(--text-faint);
-    font-size: 0.76rem;
+    font-size: 0.84rem;
   }
   .track {
     position: relative;
@@ -188,7 +188,7 @@ const v = (id: ClaimId) => Number(claims[id].value);
   }
   .axis {
     height: 1rem;
-    font-size: 0.74rem;
+    font-size: 0.84rem;
     color: var(--text-faint);
   }
   .tick {
@@ -207,7 +207,7 @@ const v = (id: ClaimId) => Number(claims[id].value);
     position: absolute;
     top: -6px;
     bottom: -6px;
-    border-left: 1.5px dashed var(--yellow);
+    border-left: 1.5px dashed var(--accent);
     opacity: 0.8;
   }
   .ref-row .track {
@@ -217,11 +217,10 @@ const v = (id: ClaimId) => Number(claims[id].value);
     position: absolute;
     transform: translateX(-100%);
     padding-right: 6px;
-    font-family: var(--hand);
-    font-weight: 700;
-    font-size: 1.1rem;
+    font-weight: 600;
+    font-size: 0.84rem;
     line-height: 1;
-    color: var(--yellow);
+    color: var(--accent);
     white-space: nowrap;
   }
   .seg {
@@ -232,10 +231,10 @@ const v = (id: ClaimId) => Number(claims[id].value);
     border-radius: 2px;
   }
   .drop .seg {
-    background: var(--rose);
+    background: var(--bad);
   }
   .held .seg {
-    background: var(--mint);
+    background: var(--accent);
   }
   .dot {
     position: absolute;
@@ -256,18 +255,17 @@ const v = (id: ClaimId) => Number(claims[id].value);
   .delta {
     position: absolute;
     top: 50%;
-    transform: translateY(-55%) rotate(-3deg);
-    font-family: var(--hand);
-    font-weight: 700;
-    font-size: 1.2rem;
+    transform: translateY(-50%);
+    font-weight: 600;
+    font-size: 0.9rem;
     line-height: 1;
     white-space: nowrap;
   }
   .drop .delta {
-    color: var(--rose);
+    color: var(--bad);
   }
   .held .delta {
-    color: var(--mint);
+    color: var(--accent);
   }
   .vals {
     display: flex;

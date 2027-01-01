@@ -3,49 +3,37 @@ import Base from '../layouts/Base.astro';
 import LiveDetector from '../components/LiveDetector.astro';
 import { vendored } from '../data/vendored';
 
-const source = `https://github.com/Avnish1505/${vendored.repo}/tree/${vendored.sha}/omitbench`;
+const source = ({ repo, sha, dir }: { repo: string; sha: string; dir: string }) => `https://github.com/Avnish1505/${repo}/tree/${sha}/${dir}`;
 ---
-<Base title="Try the detector" description="Run the OmitBench omission detector in your browser. Give it a plan and a Python file, and see what it catches and what fools it." ogImage="/og/try.png">
-  <p class="page-note hand">Try to fool it. It isn't hard.</p>
-  <h1 class="page-title">Run my detector in your browser</h1>
+<Base title="Try my detectors" description="Run two of my detectors in your browser on code from a coding agent. See what each one catches, and what fools it." ogImage="/og/try.png">
+  <header class="page-head">
+    <h1>Try to fool my code checkers</h1>
+  </header>
   <p>
-    A coding agent was asked for two functions and says it's done. The detector from <a href="/work/omitbench/">OmitBench</a>
-    compares the plan with the file and reports what's missing. Load a case, or edit the code and break it your own way.
+    A coding agent was asked for two functions and says it's done. Three tools check the result: a plain line search, the
+    <a href="/work/omitbench/">OmitBench</a> detector and the <a href="/work/integrity-analyzer/">Integrity Analyzer</a>. Load a
+    case, or edit the code and break it your own way.
   </p>
 
   <LiveDetector />
 
   <h2>What is running</h2>
   <p>
-    This is the <a href={source}>detector's own source</a>, unchanged, on Python compiled to WebAssembly
-    (<a href="https://github.com/pyodide/pyodide">Pyodide</a>). CI fails if these files stop matching the repository.
-    Your code is parsed and never executed, and it doesn't leave this tab.
+    The <a href={source(vendored.omitbench)}>OmitBench</a> and <a href={source(vendored.analyzer)}>analyzer</a> source, unchanged, on
+    Python compiled to WebAssembly (<a href="https://github.com/pyodide/pyodide">Pyodide</a>). CI fails if these files stop
+    matching their repositories. Your code is parsed and never executed, and it doesn't leave this tab.
   </p>
-  <h2>Why ship a detector that can be fooled</h2>
+  <h2>Why ship detectors that can be fooled</h2>
   <p>
-    It runs as a pull request check, where a false alarm costs trust and a miss costs nothing you had before. It misses two
-    of the three kinds of omission by design, and it says that in every comment it posts. The
-    <a href="/work/omitbench/#gate">case study</a> has the numbers behind that choice.
+    Each one answers a narrow question exactly: is it defined, and does anything call it. They cost nothing to run on every pull
+    request, and they say what they can't see. A hollow check needs something that reads meaning, and the
+    <a href="/work/omitbench/#gate">OmitBench case study</a> has the numbers on when that is worth paying for.
   </p>
 </Base>
 
 <style>
-  .page-note {
-    font-size: 1.6rem;
-    color: var(--yellow);
-    margin: 0 0 0.3rem;
-    transform: rotate(-2deg);
-    transform-origin: left;
-    display: inline-block;
-  }
-  .page-title {
-    font-size: clamp(2.1rem, 1.5rem + 3vw, 3.1rem);
-    line-height: 1.06;
-    letter-spacing: -0.024em;
-    font-weight: 750;
-    margin-bottom: 1.5rem;
-  }
   h2 {
-    margin: 2.6rem 0 0.7rem;
+    margin: 2.75rem 0 0.7rem;
+    font-size: 1.45rem;
   }
 </style>

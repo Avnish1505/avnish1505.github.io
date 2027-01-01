@@ -1,9 +1,10 @@
 ---
 import CaseStudy from '../../layouts/CaseStudy.astro';
 import Claim from '../../components/Claim.astro';
+import ConsoleClip from '../../components/ConsoleClip.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import FaultStrip from '../../components/FaultStrip.astro';
-import Pipeline from '../../components/Pipeline.astro';
+import Explorer from '../../components/Explorer.astro';
 import type { ClaimId } from '../../data/claims';
 
 const sources: ClaimId[] = [
@@ -12,7 +13,7 @@ const sources: ClaimId[] = [
 const toc = [
   { id: 'what', label: 'What it is' },
   { id: 'why', label: 'Why the model stopped allocating' },
-  { id: 'pipeline', label: 'Who decides at each step' },
+  { id: 'architecture', label: 'Architecture' },
   { id: 'objective', label: 'The objective' },
   { id: 'verifier', label: 'Checking the checker' },
   { id: 'audit', label: 'The audit chain' },
@@ -25,6 +26,7 @@ const toc = [
   dek="Flood reports in, solver-backed response plans out. A person approves each one, every number is re-checked, and every decision can be replayed."
   description="A research platform for crisis-response planning: a language model reads field reports, a CP-SAT solver allocates units on road travel times, pure-function checks gate every plan, and a person approves."
   year="2026"
+  status="Research platform. Runs locally with Docker. No public demo is deployed, and no live language model has been evaluated."
   stack={['Python', 'OR-Tools CP-SAT', 'OSRM', 'OpenStreetMap', 'FastAPI', 'PostGIS', 'React', 'Playwright', 'OpenTelemetry']}
   links={[
     { label: 'Code', href: 'https://github.com/Avnish1505/aegisops-ai' },
@@ -44,6 +46,7 @@ const toc = [
     It never dispatches anything. Every plan needs human approval, a blocked plan cannot be approved, whoever proposed a plan cannot
     approve it, and model output reaches an operator only after deterministic checks. It has no connection to any emergency service.
   </p>
+  <ConsoleClip />
 
   <h2 id="why">Why the model stopped allocating</h2>
   <p>
@@ -58,9 +61,12 @@ const toc = [
     an experiment arm, and its output goes through the same checks as the solver's.
   </p>
 
-  <h2 id="pipeline">Who decides at each step</h2>
-  <p>Pick a step. The colour says who is in charge of it.</p>
-  <Pipeline />
+  <h2 id="architecture">Architecture</h2>
+  <p>
+    The model proposes words, a solver proposes plans, fixed checks can stop either one, and people decide. Press a part to see what
+    it does and where it fails.
+  </p>
+  <Explorer system="aegisops" />
 
   <h2 id="objective">The objective</h2>
   <p>
@@ -135,6 +141,6 @@ python scripts/fault_report.py --check   # fails if the committed fault report i
 
 <style>
   :global(.t-pen) {
-    color: var(--yellow);
+    color: var(--accent);
   }
 </style>

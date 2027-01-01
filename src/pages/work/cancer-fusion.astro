@@ -5,6 +5,8 @@ import CodeBlock from '../../components/CodeBlock.astro';
 import TemperatureDemo from '../../components/TemperatureDemo.astro';
 import HomeAway from '../../components/HomeAway.astro';
 import FalseAlarms from '../../components/FalseAlarms.astro';
+import Explorer from '../../components/Explorer.astro';
+import Correction from '../../components/Correction.astro';
 import { commitUrl, evidence, type ClaimId } from '../../data/claims';
 import { post } from '../../data/content';
 
@@ -21,6 +23,7 @@ const sources: ClaimId[] = [
 ];
 const toc = [
   { id: 'what', label: 'What it does' },
+  { id: 'architecture', label: 'Architecture' },
   { id: 'away', label: 'The test it failed' },
   { id: 'audit', label: 'Reading my own code' },
   { id: 'offsets', label: 'The cheap fix that wasn’t' },
@@ -53,10 +56,12 @@ const temperature = commitUrl(evidence.cfTemperature.repo, evidence.cfTemperatur
   dek="A skin-lesion classifier that lost seven points on someone else's test set, and the rebuild that got them back."
   description="A skin-lesion classifier on HAM10000: external validation on ISIC 2018 exposed a drop, a decision-threshold fix only moved the errors, and a rebuilt v2 raised external balanced accuracy from 0.653 to 0.782."
   year="2026"
+  status="Research prototype. Not a medical device, and no public instance is running."
   stack={['PyTorch', 'timm', 'EfficientNetV2-S', 'ResNet50', 'conformal prediction', 'temperature scaling', 'Grad-CAM', 'FastAPI', 'React']}
   links={[
-    { label: 'Write-up', href: blog.href },
     { label: 'Code', href: 'https://github.com/Avnish1505/cancer-fusion-ai' },
+    { label: 'Write-up', href: blog.href },
+    { label: 'Move its threshold', href: '/playground/#threshold' },
   ]}
   sources={sources}
   toc={toc}
@@ -73,6 +78,19 @@ const temperature = commitUrl(evidence.cfTemperature.repo, evidence.cfTemperatur
     The split is by <Claim id="cf.split" />, not by image. Some lesions have several photos, and an image-level split would put the
     same lesion on both sides. It is a research and learning project, not a medical device, and it should not be used on patients.
   </p>
+
+  <Correction>
+    <Claim id="cf2.v1.awayBA" slot="was" />
+    <Claim id="cf2.v2.awayBA" slot="now" />
+    Balanced accuracy on the official ISIC 2018 test set, version 1 and version 2.
+  </Correction>
+
+  <h2 id="architecture">Architecture</h2>
+  <p>
+    Two branches read the photo and the form, one head joins them, and everything after that is there to say how far the answer can be
+    trusted. Press a part for the details.
+  </p>
+  <Explorer system="cancer-fusion" />
 
   <h2 id="away">The test it failed</h2>
   <p>
@@ -156,6 +174,7 @@ const temperature = commitUrl(evidence.cfTemperature.repo, evidence.cfTemperatur
     sensitivity, specificity rose from <Claim id="cf2.v1.spec" /> to <Claim id="cf2.v2.spec" />.
   </p>
   <FalseAlarms />
+  <p>You can <a href="/playground/#threshold">move the threshold yourself</a> on all 1,511 predictions.</p>
   <p>
     The conformal sets kept their promise on data they had never seen, covering the true class <Claim id="cf2.v2.coverage" /> of the time
     against a 0.90 target, while getting smaller: <Claim id="cf2.v2.setSize" /> classes on average instead of <Claim id="cf2.v1.setSize" />.

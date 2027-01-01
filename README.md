@@ -1,71 +1,81 @@
-# avnish-singh-site
+# avnish1505.github.io
 
-My personal site. Astro, fully static.
-
-It is designed as a lab notebook: graph paper, a notebook margin, chalk colours and handwritten margin notes,
-in a dark "slate board" and a light "engineering pad" theme. Colour carries meaning everywhere: yellow is a number you
-can check, mint is something that held, rose is something that failed or went against me, sky is links and other
-people's baselines.
-
-A little client-side JavaScript runs the interactive figures (the F1 vs MCC calculator, the mutation explorer, the
-temperature slider, the AegisOps pipeline) and the theme toggle. Every page reads fine without it: figures fall back to
-static content, and formulas are plain MathML.
+My portfolio: https://avnish1505.github.io. Astro, fully static, hosted on GitHub Pages.
 
 ## The rule this site enforces
 
-Every highlighted number is defined once, in `src/data/claims.ts`, together with where it came from: a line in a file at a pinned commit, a commit, or a script that recomputes it from committed artifacts.
+Every highlighted number is defined once, in `src/data/claims.ts`, together with where it came from: a line in a file at a
+pinned commit, a commit, or a script that recomputes it. Four checks run before every build, so a wrong one stops the deploy.
 
-- `npm run check:claims` downloads each cited file at its pinned commit and fails if the number is not on the cited line.
-- The deploy workflow runs that check before every build, so a wrong number stops the deploy.
-- `.github/workflows/check.yml` runs the check, the build and a link check on every pull request and every Monday, so dead links show up even when nothing was pushed.
+| Check | What fails it |
+|---|---|
+| `npm run check:claims` | A number is not on the line it cites, or the detector code behind the live demos is not byte for byte the code on GitHub |
+| `npm run check:architecture` | A part of an architecture diagram points at a file or line that is not there |
+| `npm run check:model` | The browser's copy of the startup model gives a different answer from scikit-learn on any of 300 inputs, or its explanations differ from the shap library |
+| `npm run check:links` | A link in the built site is dead |
 
-## The live demo
-
-`/try/` runs the OmitBench detector in the browser. The Python files in `src/vendor/omitbench/` are copied unchanged from
-that repo at the commit in `src/data/vendored.ts`, and `check:claims` compares them with GitHub byte for byte. Python itself
-is [Pyodide](https://github.com/pyodide/pyodide) (MPL-2.0), copied from `node_modules` at build time and served from this site.
-
-If a project changes, update the value, the line and the sha together, then run the check.
+`.github/workflows/check.yml` runs all four on every pull request and every Monday. `deploy.yml` runs the first three, then
+builds and publishes `main`.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev            # http://localhost:4321
-npm run check:claims   # needs Node 22.18 or newer
 npm run build          # output in dist/
-npm run check:links    # every link in dist/, after a build
+npm run build:ci       # the checks, then the build
+npm run check:links    # after a build
 ```
+
+The checks need Node 22.18 or newer and a network connection.
+
+## Add a build log
+
+1. Copy `src/content/logs/_template.md` to a new file in the same folder. The file name becomes the address.
+2. Fill in the title, date, project, summary and at least one source a reader can open.
+3. Commit it. The list, the homepage and the sitemap pick it up.
 
 ## Where things live
 
 | To change | Edit |
 |---|---|
-| Name, headline, meta description, links, "last updated" date | `src/site.config.ts` |
-| Homepage bio and project summaries | `src/pages/index.astro` |
-| Case studies | `src/pages/work/*.astro` |
-| Cases in the live demo | `src/data/demo.ts` |
-| Papers, posts, earlier projects | `src/data/content.ts` |
+| Name, role, headline, description, links, "last updated" date | `src/site.config.ts` |
+| Homepage | `src/pages/index.astro` |
+| Case studies | `src/pages/work/*.astro`, and their order in `caseStudies` in `src/data/content.ts` |
+| Papers, write-ups, smaller projects, skills, "Currently building" | `src/data/content.ts` |
+| Architecture diagrams | `src/data/architecture.ts`, then `npm run pin:architecture` to find the line numbers |
 | Any number | `src/data/claims.ts`, then `npm run check:claims` |
+| Colours, type, spacing | `src/styles/global.css` |
 | Photo | `src/assets/avnish.jpg` (square) |
-| Colours, fonts, the grid | `src/styles/global.css` |
-| Interactive figures | `src/components/MccPlayground.astro`, `MutationExplorer.astro`, `TemperatureDemo.astro`, `Pipeline.astro` |
-| Code blocks | `src/components/CodeBlock.astro` (Shiki, coloured by CSS variables) |
-| Link preview cards | `python scripts/og.py` (needs Pillow; numbers in it are copied from claims.ts) |
-| Résumé | `resume/resume.html`, then `python scripts/resume.py` (writes `public/resume.pdf` without the phone number; set `RESUME_PHONE` and pass an output path for the private copy) |
-| Cancer Fusion test metrics | `python scripts/derive/cancer_fusion_metrics.py` (needs numpy) |
+| Screenshots | `src/assets/shots/`. They are captures of the real apps |
+| Link preview cards | `python scripts/og.py` (the numbers in it are copied from `claims.ts`) |
+| Résumé | `resume/resume.html`, then `python scripts/resume.py`. It writes `public/resume.pdf` without a phone number. For a private copy, set `RESUME_PHONE` and pass an output path |
 
-The résumé link appears on its own once `public/resume.pdf` exists.
+When a project moves on, update its claims, its case study and the résumé together, so they never disagree.
 
-## Deploy on GitHub Pages
+## The live demos
 
-This repo is a GitHub *user site* (`avnish1505.github.io`), so it deploys at the root with no `base` path.
+Nothing a visitor types leaves the page.
 
-1. In the repo's Settings → Pages, set Source to **GitHub Actions**. `.github/workflows/deploy.yml` builds and publishes `dist/` on every push to `main`.
-2. Canonical URLs, the sitemap and link previews all come from the `site` value in `astro.config.mjs` — update that one line if the domain changes.
-3. Adding a custom domain: add a `public/CNAME` file with the domain, set the new `site` value in `astro.config.mjs` to match, and configure the domain in Settings → Pages.
+- **Code checkers** (the homepage and `/try/`). The Python in `src/vendor/` is copied unchanged from my repositories at the
+  commits in `src/data/vendored.ts`. It runs on [Pyodide](https://github.com/pyodide/pyodide) (MPL-2.0), which is copied from
+  `node_modules` at build time and served from this site.
+- **Startup model** (`/playground/`). `scripts/derive/export_startup_model.py` writes the trees of the project's two production
+  models to `public/data/`. Nothing is retrained. `src/scripts/startup-model.ts` runs them, with exact Shapley values.
+- **Decision threshold** (`/playground/`). `scripts/derive/export_isic_scores.py` writes the saved test scores of both skin-lesion
+  classifiers. It is the official ISIC 2018 test set: scores and labels only, no images or patient details.
 
-## Before it goes live
+Both playgrounds work out their opening answer at build time, so the page is complete before any script runs, and without one.
 
-- Keep the old URLs alive and redirect them here instead of deleting them.
-- When a project moves on, update its claims and the résumé together, so the two never disagree.
+## Design
+
+Dark by default, with a light theme. One typeface family, Geist, and its monospace for code. Two colours carry meaning: the accent
+marks evidence and whatever held up, and red marks what turned out to be wrong. The one recurring element is a first result struck
+out beside the one that survived.
+
+Pages work without JavaScript, respect reduced motion, and load nothing from other sites.
+
+## Deploy
+
+This is a GitHub user site, so it deploys at the root. In Settings, Pages, the source is **GitHub Actions**. For a custom domain,
+add `public/CNAME`, change `site` in `astro.config.mjs`, and set the domain in Settings, Pages.

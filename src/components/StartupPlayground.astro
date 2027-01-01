@@ -1,0 +1,370 @@
+---
+// Two boosted-tree models, run in the browser on whatever the visitor sets. One has the leaky funding
+// fields and one doesn't, so moving the funding sliders shows what the leak was worth.
+// The opening answer is worked out at build time by the same code, so the page never waits for it.
+import { readFileSync } from 'node:fs';
+import Claim from './Claim.astro';
+import { StartupModel } from '../scripts/startup-model';
+import { PLOT, YEARS, plotX, plotY, presets, view } from '../scripts/startup-view';
+
+const bytes = (name: string) => new Uint8Array(readFileSync(`public/data/${name}`)).buffer;
+const model = new StartupModel(JSON.parse(readFileSync('public/data/startup-model.json', 'utf8')), {
+  clean: bytes('startup-clean.bin'),
+  full: bytes('startup-full.bin'),
+});
+const s = presets.bay;
+const v = view(model, s);
+---
+<section class="play" id="startup-play" aria-label="Startup outcome model">
+  <div class="presets" role="group" aria-label="Load an example">
+    <button type="button" class="btn" data-preset="bay" aria-pressed="true">Bay Area software, 2007</button>
+    <button type="button" class="btn" data-preset="berlin" aria-pressed="false">Berlin e-commerce, 2009</button>
+    <button type="button" class="btn" data-preset="boston" aria-pressed="false">Boston biotech, 2001</button>
+    <button type="button" class="btn" data-preset="bangalore" aria-pressed="false">Bangalore mobile, 2010</button>
+  </div>
+
+  <p class="status" id="sp-status" role="status" hidden></p>
+  <div class="grid" id="sp-result">
+    <div class="probs">
+      <p class="prob"><span class="big" id="sp-clean">{v.clean}</span><span>clean model, which the app uses</span></p>
+      <p class="prob leaky"><span class="big" id="sp-full">{v.full}</span><span>leaky model, which also sees funding</span></p>
+    </div>
+
+    <form class="inputs" id="sp-form" autocomplete="off">
+      <fieldset>
+        <legend>Known from the start</legend>
+        <label>Founded in <output id="sp-year-out">{v.out.year}</output><input type="range" id="sp-year" min={YEARS.from} max={YEARS.to} step="1" value={s.year} /></label>
+        <label>Months until the first funding <output id="sp-wait-out">{v.out.wait}</output><input type="range" id="sp-wait" min="0" max="120" step="1" value={s.wait} /></label>
+        <label>Country<select id="sp-country"><option value={s.country}>{v.country}</option></select></label>
+        <label>Region<select id="sp-region"><option value={s.region}>{s.region}</option></select></label>
+        <label>Category<select id="sp-category"><option value={s.category}>{s.category}</option></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>Recorded after the outcome</legend>
+        <label>Total funding <output id="sp-fund-out">{v.out.fund}</output><input type="range" id="sp-fund" min="4" max="8.7" step="0.05" value={s.fund} /></label>
+        <label>Funding rounds <output id="sp-rounds-out">{v.out.rounds}</output><input type="range" id="sp-rounds" min="1" max="10" step="1" value={s.rounds} /></label>
+        <label>Months from first to last round <output id="sp-span-out">{v.out.span}</output><input type="range" id="sp-span" min="0" max="84" step="1" value={s.span} /></label>
+      </fieldset>
+    </form>
+
+    <div class="result">
+      <p class="says" id="sp-says" aria-live="polite">{v.says}</p>
+
+      <h3>What moved the clean model</h3>
+      <ul class="why" id="sp-why">
+        {v.why.map((w) => (
+          <li><span>{w.name}</span><span class="bar"><i class:list={{ down: w.down }} style={`left:${w.left};width:${w.width}`}></i><span class="sr-only">{w.said}</span></span></li>
+        ))}
+      </ul>
+
+      <h3>The same company, founded in another year</h3>
+      <svg class="curve" viewBox="0 0 520 190" role="img" aria-label="Clean model's probability by founding year">
+        {[0, 0.5, 1].map((p) => <><line class="axis" x1={PLOT.left} x2={PLOT.right} y1={plotY(p)} y2={plotY(p)} /><text x="0" y={plotY(p) + 4}>{p * 100}%</text></>)}
+        {[1985, 1995, 2005, 2011].map((year) => <text x={plotX(year).toFixed(1)} y="178" text-anchor={year === YEARS.from ? 'start' : year === YEARS.to ? 'end' : 'middle'}>{year}</text>)}
+        <path class="line" id="sp-line" d={v.path} />
+        <circle class="at" id="sp-at" cx={v.x} cy={v.y} r="6" />
+      </svg>
+    </div>
+  </div>
+
+  <div class="notes">
+    <p>
+      <strong>What you're running.</strong> The app's own two models, exported from its repository: 100 boosted trees each, fitted on
+      <Claim id="sp.fit" /> companies and calibrated on <Claim id="sp.calib.n" /> others. Before this site is published, a check replays 300 inputs and fails if any answer differs from
+      scikit-learn's. The bars are exact Shapley values, checked against the shap library.
+    </p>
+    <p>
+      <strong>What it can't tell you.</strong> The data is a 2015 snapshot where failures are under-reported. Of the training companies,
+      <Claim id="sp.base.train" /> had been acquired or gone public, and of the newer test companies only <Claim id="sp.base.test" />. Read
+      the number as a ranking and not as anyone's real chances. It isn't investment advice.
+    </p>
+  </div>
+  <noscript><p>This is the model's answer for the first example. Changing it needs JavaScript. The <a href="/work/startup-success-predictor/">case study</a> has the full results.</p></noscript>
+</section>
+
+<style>
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 1.75rem;
+  }
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+  /* On a phone the two answers stay in view while the sliders below them move. */
+  .probs {
+    position: sticky;
+    top: var(--topbar-h);
+    z-index: 5;
+    padding-block: 0.75rem;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  @media (min-width: 56rem) {
+    .grid {
+      display: grid;
+      grid-template: 'form probs' auto 'form result' 1fr / minmax(0, 5fr) minmax(0, 7fr);
+      gap: 0 4rem;
+    }
+    .inputs {
+      grid-area: form;
+    }
+    .result {
+      grid-area: result;
+    }
+    .probs {
+      grid-area: probs;
+      position: static;
+      padding: 0;
+      border: 0;
+    }
+  }
+  fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  fieldset + fieldset {
+    margin-top: 2rem;
+  }
+  legend {
+    padding: 0 0 0.9rem;
+    font-weight: 600;
+  }
+  label {
+    display: block;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+    color: var(--text-dim);
+  }
+  label output {
+    float: right;
+    color: var(--text);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  label select {
+    margin-top: 0.3rem;
+    color: var(--text);
+    font-size: 1rem;
+  }
+  .status {
+    color: var(--text-dim);
+  }
+  .status.bad {
+    color: var(--bad);
+  }
+  .probs {
+    display: flex;
+    gap: 1.5rem clamp(1.25rem, 5vw, 3rem);
+  }
+  .prob {
+    margin: 0;
+    flex: 1;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: var(--text-dim);
+  }
+  @media (min-width: 40rem) {
+    .prob {
+      flex: none;
+    }
+  }
+  .big {
+    display: block;
+    font-size: clamp(2.2rem, 1.2rem + 4.2vw, 4rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+  .leaky .big {
+    color: var(--bad);
+  }
+  .says {
+    margin: 1.1rem 0 0;
+    min-height: 3.3em;
+  }
+  h3 {
+    margin: 1.75rem 0 0.7rem;
+    font-size: 1.05rem;
+  }
+  .why {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.95rem;
+  }
+  .why :global(li) {
+    display: grid;
+    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    padding: 5px 0;
+  }
+  .why :global(.bar) {
+    position: relative;
+    height: 16px;
+    background: linear-gradient(var(--line-strong), var(--line-strong)) 50% 0 / 1px 100% no-repeat;
+  }
+  .why :global(.bar i) {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    background: var(--accent);
+    transition: left 150ms, width 150ms;
+  }
+  .why :global(.bar i.down) {
+    background: var(--text-faint);
+  }
+  .curve {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .curve :global(.axis) {
+    stroke: var(--line);
+  }
+  .curve :global(.line) {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  .curve :global(.at) {
+    fill: var(--accent);
+    stroke: var(--bg);
+    stroke-width: 2;
+  }
+  .curve :global(text) {
+    font: 13px var(--sans);
+    fill: var(--text-dim);
+  }
+  .notes {
+    display: grid;
+    gap: 1rem 4rem;
+    margin-top: 2.25rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.95rem;
+    color: var(--text-dim);
+  }
+  .notes p {
+    margin: 0;
+  }
+  .notes strong {
+    color: var(--text);
+  }
+  @media (min-width: 56rem) {
+    .notes {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 30rem) {
+    .curve :global(text) {
+      font-size: 18px;
+    }
+    .why :global(li) {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+  }
+</style>
+
+<script>
+  import { loadStartupModel, type StartupModel } from '../scripts/startup-model';
+  import { presets, view, type Setting } from '../scripts/startup-view';
+
+  const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
+  const root = $('startup-play');
+  const sliders = ['year', 'wait', 'fund', 'rounds', 'span'] as const;
+  const selects = ['country', 'region', 'category'] as const;
+  const field = (id: string) => $<HTMLInputElement | HTMLSelectElement>(`sp-${id}`);
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-preset]')];
+  const rows = [...$('sp-why').children].map((li) => ({
+    name: li.firstElementChild!, bar: li.querySelector('i')!, said: li.querySelector('.sr-only')!,
+  }));
+
+  function fill(id: string, options: [string, string][], keep: string) {
+    const el = field(id);
+    el.replaceChildren(...options.map(([value, text]) => new Option(text, value)));
+    el.value = options.some(([v]) => v === keep) ? keep : options[0][0];
+  }
+  const press = (key?: string) => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === key)));
+
+  const read = () => ({
+    ...Object.fromEntries(sliders.map((k) => [k, Number(field(k).value)])),
+    ...Object.fromEntries(selects.map((k) => [k, field(k).value])),
+  }) as unknown as Setting;
+
+  let before: number | undefined;
+  function draw(model: StartupModel, moved?: keyof Setting) {
+    const v = view(model, read(), moved, before);
+    before = v.leaky;
+    for (const k of sliders) $(`sp-${k}-out`).textContent = v.out[k];
+    $('sp-clean').textContent = v.clean;
+    $('sp-full').textContent = v.full;
+    $('sp-says').textContent = v.says;
+    v.why.forEach((w, i) => {
+      rows[i].name.textContent = w.name;
+      rows[i].said.textContent = w.said;
+      rows[i].bar.classList.toggle('down', w.down);
+      rows[i].bar.style.left = w.left;
+      rows[i].bar.style.width = w.width;
+    });
+    $('sp-line').setAttribute('d', v.path);
+    $('sp-at').setAttribute('cx', v.x);
+    $('sp-at').setAttribute('cy', v.y);
+  }
+
+  async function start() {
+    try {
+      const model = await loadStartupModel();
+      const { countries, categories, regions } = model.meta;
+      const fillRegions = (country: string, keep = '') => fill('region', [...(regions[country] ?? []).map((r): [string, string] => [r, r]), ['UNKNOWN', 'Not listed']], keep);
+      fill('country', countries, field('country').value);
+      fill('category', categories.map((c) => [c, c]), field('category').value);
+      fillRegions(field('country').value, field('region').value);
+
+      buttons.forEach((b) => b.addEventListener('click', () => {
+        const p = presets[b.dataset.preset!];
+        for (const k of sliders) field(k).value = String(p[k]);
+        field('country').value = p.country;
+        fillRegions(p.country, p.region);
+        field('category').value = p.category;
+        press(b.dataset.preset);
+        draw(model);
+      }));
+      const form = $<HTMLFormElement>('sp-form');
+      form.addEventListener('submit', (e) => e.preventDefault());
+      form.addEventListener('input', (e) => {
+        const id = (e.target as HTMLElement).id.slice(3) as keyof Setting;
+        if (id === 'country') fillRegions(field('country').value);
+        press();
+        draw(model, id);
+      });
+      // A slider moved before the model arrived counts too.
+      const now = JSON.stringify(read());
+      press(Object.keys(presets).find((k) => JSON.stringify({ ...read(), ...presets[k] }) === now));
+      draw(model);
+    } catch (err) {
+      console.error(err);
+      const status = $('sp-status');
+      status.classList.add('bad');
+      status.textContent = 'The model did not load, so the answer below is for the first example only. Check your connection and reload the page.';
+      status.hidden = false;
+    }
+  }
+
+  // The model is 180 KB, so it loads when the section is near, not with the page.
+  const near = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) { near.disconnect(); start(); }
+  }, { rootMargin: '400px' });
+  near.observe(root);
+</script>

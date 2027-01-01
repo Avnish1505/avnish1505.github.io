@@ -30,6 +30,11 @@ export const commits = {
   cancerFusionV2: '28ab3a931b67a927352a47e9fc21cf0f9a39dc0d',
   // Pinned on 30 Dec 2026.
   cinemind: '853ebcf4c2a0e4ece9ad2bee0fb3669f54907243',
+  // Pinned on 1 Jan 2027: the OmitBench correction of 31 Dec and the verifier pilot.
+  omitbenchFix: '6f13b4e6a8b5a17f250447bcf1b0edc44e3821be',
+  startup: '7b3a6e4cc6dff3543bfb66cf5595b401578a6e91',
+  neuralForge: 'bf1bb897a8a42b87e782ae36852fb4fe808e876a',
+  plant: '3008c5ee36319573a2b6d848747a7fe8e8b7d122',
 } as const;
 
 type LineSource = { kind: 'line'; repo: string; sha: string; path: string; line: number; match: string };
@@ -61,6 +66,14 @@ const CF2 = (n: number, match: string) => line('cancer-fusion-ai', commits.cance
 const AG = (n: number, match: string) => line('agentgrade', commits.agentgrade, 'README.md', n, match);
 
 const CM = (n: number, match: string) => line('cinemind-ai', commits.cinemind, 'README.md', n, match);
+
+const OBN = (n: number, match: string) => line('Omitbench', commits.omitbenchFix, 'README.md', n, match);
+const OBP = (n: number, match: string) => line('Omitbench', commits.omitbenchFix, 'verifier_pilot/RESULTS.md', n, match);
+const SP = (n: number, match: string) => line('startup-success-predictor', commits.startup, 'README.md', n, match);
+const SPD = (n: number, match: string) => line('startup-success-predictor', commits.startup, 'DATA_CARD.md', n, match);
+const SPR = (n: number, match: string) => line('startup-success-predictor', commits.startup, 'RETRIEVAL_EVAL.md', n, match);
+const SPM = (n: number, match: string) => line('startup-success-predictor', commits.startup, 'MODEL_CARD.md', n, match);
+const PD = (n: number, match: string) => line('plant-disease-detector', commits.plant, 'README.md', n, match);
 
 const CF_DERIVED = (derivation: string, split: 'val' | 'test'): DerivedSource => ({
   kind: 'derived',
@@ -157,7 +170,7 @@ export const claims = {
     label: 'AegisOps tests passing, 3 skipped (pytest, run at this commit on 1 Oct 2026)',
     source: { kind: 'file', repo: 'aegisops-ai', sha: commits.aegisopsSolver, path: 'tests', tree: true },
   },
-  'ae.unmetPenalty': { value: '10_000', label: 'penalty in minutes per unit of unmet demand', source: AES('aegisops/planning/objective.py', 20, 'UNMET_PENALTY_MINUTES = 10_000.0') },
+  'ae.unmetPenalty': { value: '10,000', label: 'penalty in minutes per unit of unmet demand', source: AES('aegisops/planning/objective.py', 20, 'UNMET_PENALTY_MINUTES = 10_000.0') },
 
   // ── AgentGrade ───────────────────────────────────────────────────────────
   'ag.sessions': { value: '93', label: 'test sessions run against the agent (23 in Phase 3, 70 in Phase 5)', source: AG(40, 'across 93 total test sessions') },
@@ -238,6 +251,57 @@ export const claims = {
   'cf.val.macroF1Recomputed': { value: '0.7262', label: 'validation macro-F1 recomputed from logits (matches the checkpoint’s stored 0.72619)', source: CF_DERIVED('Same computation on validation logits; agreement with the checkpoint field confirms the logits came from the shipped model.', 'val') },
   'cf.val.melRecall': { value: '0.672', label: 'validation melanoma recall', source: CF_DERIVED('Class "mel": TP / (TP + FN) on validation logits.', 'val') },
   'cf.val.melPrecision': { value: '0.390', label: 'validation melanoma precision', source: CF_DERIVED('Class "mel": TP / (TP + FP) on validation logits.', 'val') },
+
+  // ── OmitBench, split by what the omission was in (31 Dec 2026), and the verifier pilot ──
+  'ob.split.tests': { value: '254', label: 'target functions that are test functions, out of 310', source: OBN(41, 'not missing library code: 254 of') },
+  'ob.lib.n': { value: '463', label: 'records when only library code is scored (121 omitted)', source: OBN(44, '(463 records, 121 omitted)') },
+  'ob.lib.p1': { value: '0.529', label: 'MCC on library code only, my detector (P1)', source: OBN(44, 'P1 MCC 0.529') },
+  'ob.lib.b5': { value: '0.474', label: 'MCC on library code only, mid-tier LLM judge (B5)', source: OBN(45, '0.474, difference +0.055') },
+  'ob.lib.delta': { value: '+0.055', label: 'MCC difference on library code only, P1 − B5', source: OBN(45, '0.474, difference +0.055') },
+  'ob.lib.ci': { value: '[−0.098, +0.208]', label: '95% CI of P1 − B5 on library code only', source: OBN(45, '95% CI [-0.098, +0.208]') },
+  'ob.test.p1': { value: '0.493', label: 'MCC on test code only, my detector (P1)', source: OBN(46, 'P1 MCC 0.493, B5 MCC 0.756') },
+  'ob.test.b5': { value: '0.756', label: 'MCC on test code only, mid-tier LLM judge (B5)', source: OBN(46, 'P1 MCC 0.493, B5 MCC 0.756') },
+  'ob.pilot.caught': { value: '19 of 20', label: 'planted omissions the plain model caught in the last round', source: OBP(15, '| 28 | 19 of 20 | $0.06 |') },
+  'ob.pilot.cost': { value: '$0.10', label: 'cost of the whole pilot', source: OBP(75, 'that cost $0.10') },
+
+  // ── Startup Success Predictor ────────────────────────────────────────────
+  'sp.raw': { value: '66,368', label: 'companies in the raw Crunchbase snapshot', source: SPD(12, '**66,368 rows') },
+  'sp.rows': { value: '13,334', label: 'companies with a known outcome', source: SPD(23, '**13,334 labeled rows**') },
+  'sp.train': { value: '10,672', label: 'companies in the training split (older)', source: SPD(49, 'Train: 10,672 rows') },
+  'sp.test': { value: '2,662', label: 'companies in the test split (newer)', source: SPD(50, 'Test: 2,662 rows') },
+  'sp.base.train': { value: '59.8%', label: 'acquired or public, training split', source: SPD(49, 'positive rate **59.8%**') },
+  'sp.base.test': { value: '26.7%', label: 'acquired or public, test split', source: SPD(50, 'positive rate **26.7%**') },
+  'sp.auc.full': { value: '0.8339', label: 'test AUC with funding fields recorded after the outcome', source: SP(72, '| hist_gradient_boosting_full | full | 0.7880 ± 0.0094 | 0.8339 |') },
+  'sp.auc.clean': { value: '0.7983', label: 'test AUC without them', source: SP(73, '| hist_gradient_boosting_clean | clean | 0.7363 ± 0.0096 | 0.7983 |') },
+  'sp.app.full': { value: '0.8267', label: 'test AUC of the app\'s calibrated model with the leaky fields', source: SPM(54, 'full `0.8267`') },
+  'sp.app.clean': { value: '0.7968', label: 'test AUC of the app\'s calibrated model without them', source: SPM(54, 'clean `0.7968`') },
+  'sp.fit': { value: '8,537', label: 'companies the app\'s models were fitted on', source: line('startup-success-predictor', commits.startup, 'models/production/hist_gradient_boosting_clean_calibrated_metadata.json', 14, '"n_train_fit": 8537') },
+  'sp.lr.full': { value: '0.8496', label: 'test AUC, logistic regression with the leaky fields', source: SP(70, '| logistic_regression_full | full | 0.7777 ± 0.0094 | **0.8496** |') },
+  'sp.lr.clean': { value: '0.8022', label: 'test AUC, logistic regression without them', source: SP(71, '| logistic_regression_clean | clean | 0.7272 ± 0.0093 | 0.8022 |') },
+  'sp.brier.before': { value: '0.1433', label: 'Brier score before calibration (leaky model, lower is better)', source: SP(83, '| Before calibration | **0.1433** |') },
+  'sp.brier.after': { value: '0.1500', label: 'Brier score after isotonic calibration', source: SP(84, '| After calibration | **0.1500** |') },
+  'sp.calib.n': { value: '2,135', label: 'held-out rows used to fit the calibration', source: SP(79, 'calibration split had 2,135 rows') },
+  'sp.r3': { value: '0.882', label: 'recall@3 of the advisor\'s retrieval, 20 questions', source: SPR(7, '| recall@3 | 0.882 |') },
+  'sp.r5': { value: '0.941', label: 'recall@5 of the advisor\'s retrieval, 20 questions', source: SPR(8, '| recall@5 | 0.941 |') },
+  'sp.embed': { value: '~367 MB', label: 'memory the embedding model needed on its own', source: SP(101, '**~367 MB** alone') },
+  'sp.usa': { value: '76.9%', label: 'of companies in the country chart are American', source: SP(170, '(76.9%, computed live') },
+  'sp.tests': {
+    value: '97',
+    label: 'tests passing at this commit, run on 1 January 2027',
+    source: { kind: 'file', repo: 'startup-success-predictor', sha: commits.startup, path: 'tests', tree: true },
+  },
+
+  // ── NeuralForge ──────────────────────────────────────────────────────────
+  'nf.tests': {
+    value: '27',
+    label: 'backend tests passing at this commit, run on 1 January 2027',
+    source: { kind: 'file', repo: 'neural-forge', sha: commits.neuralForge, path: 'tests', tree: true },
+  },
+
+  // ── Plant Disease Detector ───────────────────────────────────────────────
+  'pd.val': { value: '0.9364', label: 'validation accuracy, 708 PlantVillage images', source: PD(41, '**0.9364** validation accuracy') },
+  'pd.holdout': { value: '0.867', label: 'accuracy on 30 held-out images after the fix', source: PD(43, '**0.867 (26/30)**') },
+  'pd.before': { value: '0.800', label: 'accuracy on the same 30 images before the fix', source: PD(49, 'was 0.800 before the fix') },
 } satisfies Record<string, Claim>;
 
 export type ClaimId = keyof typeof claims;

@@ -1,81 +1,149 @@
 ---
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import Claim from '../components/Claim.astro';
 import ContactLinks from '../components/ContactLinks.astro';
+import photo from '../assets/avnish.jpg';
 import { site } from '../site.config';
-import { earlier, notes } from '../data/content';
+import { notes } from '../data/content';
 ---
-<Base title="About" description="Avnish Singh, final-year computer science student at Babu Banarasi Das University, Lucknow. Looking for AI/ML engineering internships and entry-level roles.">
-  <p class="page-note hand">Lucknow, graduating May 2027.</p>
-  <h1 class="page-title">About</h1>
+<Base title="About" description="Avnish Singh, AI/ML engineer and final-year computer science student in Lucknow, India. How I work, what I'm looking for, and a timeline of 2026.">
+  <div class="top">
+    <header>
+      <h1>About</h1>
+      <p class="lede">
+        I build AI systems and I don't trust them until I've tried to break them. That habit has cost me some good-looking numbers, and the
+        ones that are left are the ones on this site.
+      </p>
+    </header>
+    <Image src={photo} alt="Portrait of Avnish Singh" widths={[220, 440, 660]} sizes="(min-width: 48rem) 240px, 150px" loading="eager" />
+  </div>
 
-  <p>
-    I'm Avnish Singh, a final-year B.Tech student in Computer Science and Engineering at {site.school} in Lucknow,
-    graduating in {site.graduation}.
-  </p>
-  <p>
-    My projects keep coming back to one habit: decide the metric and the bar before running the experiment, and keep the
-    result when it goes against me. In OmitBench that meant publishing that my own detector lost, and retiring two detectors
-    that missed a bar I had set in advance.
-  </p>
-  <p>
-    I build with AI coding assistants, mainly Claude and Copilot, and I review what they write for architecture as well as
-    syntax. Every session ends with the test output pasted back, because "done" from an assistant is a claim, not a result.
-  </p>
+  <section aria-labelledby="how">
+    <h2 id="how">How I work</h2>
+    <div>
+      <p>
+        I write down the metric and the bar before I run an experiment, and I keep the result when it goes against me. In OmitBench that
+        meant retiring two detectors that missed a bar I had set, publishing that a language model beat mine, and then correcting that
+        headline when I found out what the benchmark was made of.
+      </p>
+      <p>
+        I build with AI coding assistants, mainly Claude and Copilot, and I review what they write for design as well as syntax. Each session
+        ends with the test output in front of me. "Done" from an assistant is a claim, not a result.
+      </p>
+    </div>
+  </section>
 
-  <h2>What I'm looking for</h2>
-  <p>
-    Engineering work on AI systems where someone has to prove the output is right: evaluation, applied ML, or the systems around a model. Internships and entry-level roles, in India,
-    remote, Japan, Europe, the US or Canada. I'm eligible to work in India and open to relocation.
-  </p>
-  <ContactLinks />
+  <section aria-labelledby="looking">
+    <h2 id="looking">What I'm looking for</h2>
+    <div>
+      <p>
+        An internship or an entry-level role in AI or machine learning engineering, on a team where someone has to show that the output is
+        right: applied machine learning, evaluation, or the systems around a model. In India, remote, Japan, Europe, the US or Canada. I'm
+        eligible to work in India and open to relocation.
+      </p>
+      <ContactLinks />
+    </div>
+  </section>
 
-  <h2>Education</h2>
-  <p>B.Tech, Computer Science and Engineering, {site.school}, Lucknow. 2023 to 2027, CGPA 7.39 out of 10.</p>
+  <section aria-labelledby="timeline">
+    <h2 id="timeline">2026, in order</h2>
+    <ol>
+      <li><span>August</span><p><a href="/work/omitbench/">OmitBench</a> published, with the result that an LLM judge beat my detector.</p></li>
+      <li>
+        <span>September</span>
+        <p>
+          <a href="/work/aegisops/">AegisOps</a> rebuilt around a solver. <a href="/work/cancer-fusion/">Cancer Fusion AI</a> retrained after
+          it failed on outside images. <a href="/logs/the-guardrail-that-never-ran/">AgentGrade</a>: in <Claim id="ag.sessions" /> test
+          sessions the agent's main guardrail ran <Claim id="ag.gateCalls" />.
+        </p>
+      </li>
+      <li><span>October</span><p><a href="/work/cinemind/">CineMind</a> went public, with a log that keeps every retracted result.</p></li>
+      <li><span>December</span><p><a href={notes.href}>{notes.title}</a>, my study notes as a site. On the last day of the year, <a href="/logs/the-benchmark-that-mostly-tested-tests/">a correction to OmitBench's headline</a>.</p></li>
+    </ol>
+  </section>
 
-  <h2>Study notes</h2>
-  <p><a href={notes.href}>{notes.title}</a>. {notes.summary}</p>
+  <section aria-labelledby="education">
+    <h2 id="education">Education</h2>
+    <div>
+      <p>B.Tech in Computer Science and Engineering, {site.school}, Lucknow. 2023 to 2027, graduating in {site.graduation}.</p>
+    </div>
+  </section>
 
-  <h2>Outside work</h2>
-  <p>
-    I speak Hindi and English, and I've just started learning Japanese, so I'm a beginner, below JLPT N5.
-    I write poetry under the pen name Anand Avnish, and I play chess. I won my college tournament in 2025.
-  </p>
-
-  <h2>Earlier projects</h2>
-  <ul class="earlier">
-    {earlier.map((p) => (
-      <li><a href={p.href}>{p.title}</a>. {p.summary}</li>
-    ))}
-  </ul>
+  <section aria-labelledby="outside">
+    <h2 id="outside">Outside work</h2>
+    <div>
+      <p>
+        I speak Hindi and English, and I've just started learning Japanese, so I'm a beginner, below JLPT N5. I write poetry under the pen
+        name Anand Avnish. I play chess, and I won my college tournament in 2025.
+      </p>
+    </div>
+  </section>
 </Base>
 
 <style>
-  .page-note {
-    font-size: 1.6rem;
-    color: var(--yellow);
-    margin: 0 0 0.3rem;
-    transform: rotate(-2deg);
-    transform-origin: left;
-    display: inline-block;
+  .top {
+    display: grid;
+    gap: 2rem 4rem;
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
   }
-  .page-title {
-    font-size: clamp(2.1rem, 1.5rem + 3vw, 3.1rem);
-    line-height: 1.06;
-    letter-spacing: -0.024em;
-    font-weight: 750;
-    margin-bottom: 2rem;
+  .lede {
+    margin: 1.2rem 0 0;
+    font-size: clamp(1.15rem, 1.05rem + 0.5vw, 1.4rem);
+    line-height: 1.5;
+    letter-spacing: -0.012em;
+    color: var(--text-dim);
+    max-width: 48ch;
   }
-  h2 {
-    margin: 2.9rem 0 0.8rem;
+  .top :global(img) {
+    width: 150px;
+    border-radius: var(--radius);
   }
-  .earlier {
-    padding-left: 1.2rem;
-    max-width: var(--measure);
+  @media (min-width: 48rem) {
+    .top {
+      grid-template-columns: minmax(0, 1fr) 240px;
+      align-items: start;
+    }
+    .top :global(img) {
+      width: 100%;
+    }
   }
-  .earlier li {
-    margin-bottom: 0.5rem;
+  section {
+    display: grid;
+    gap: 0.9rem 4rem;
+    padding-block: 2rem 2.25rem;
+    border-top: 1px solid var(--line-strong);
   }
-  .earlier li::marker {
-    color: var(--text-faint);
+  section h2 {
+    font-size: 1.4rem;
+  }
+  section p:last-child {
+    margin-bottom: 0;
+  }
+  @media (min-width: 62rem) {
+    section {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: grid;
+    gap: 0.1rem 1.5rem;
+    padding-bottom: 1rem;
+  }
+  li span {
+    color: var(--text-dim);
+  }
+  li p {
+    margin: 0;
+  }
+  @media (min-width: 40rem) {
+    li {
+      grid-template-columns: 7rem minmax(0, 1fr);
+    }
   }
 </style>
