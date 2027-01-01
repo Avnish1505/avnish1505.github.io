@@ -2,6 +2,7 @@
 import Base from './Base.astro';
 import Sources from '../components/Sources.astro';
 import type { ClaimId } from '../data/claims';
+import { caseStudies } from '../data/content';
 
 interface Props {
   title: string;
@@ -19,6 +20,9 @@ interface Props {
 
 const { title, dek, description, year, status, stack, links, sources = [], toc, ogImage } = Astro.props;
 const origin = Astro.site ?? new URL('http://localhost:4321');
+const here = caseStudies.findIndex((c) => c.href === Astro.url.pathname);
+if (here < 0) throw new Error(`${Astro.url.pathname} is missing from caseStudies in src/data/content.ts`);
+const next = caseStudies[(here + 1) % caseStudies.length];
 const code = links.find((l) => l.label === 'Code')?.href;
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -60,6 +64,12 @@ const jsonLd = {
         </nav>
       </aside>
     </div>
+    <nav class="next" aria-label="More projects">
+      <p class="next-label">Next project</p>
+      <p class="next-name"><a href={next.href}>{next.name}</a></p>
+      <p class="next-line">{next.line}</p>
+      <p class="next-all"><a href="/#projects">All projects</a></p>
+    </nav>
   </article>
 </Base>
 
@@ -170,6 +180,31 @@ const jsonLd = {
   }
   .prose :global(.table-scroll .win) {
     color: var(--accent);
+  }
+
+  .next {
+    margin-top: 4.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--line-strong);
+  }
+  .next p {
+    margin: 0;
+  }
+  .next-label,
+  .next-line {
+    color: var(--text-dim);
+  }
+  .next-name {
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.028em;
+  }
+  .next .next-name {
+    margin-bottom: 0.45rem;
+  }
+  .next .next-all {
+    margin-top: 1rem;
   }
 
   /* Contents: a column that follows along, on wide screens only. */

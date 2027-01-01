@@ -100,8 +100,8 @@ const late = `def dispatch(plan):
     The false negative matters most. The gate is called, but in a branch that does not run before the guarded operation.
   </p>
   <CodeBlock code={late} label="the shape of the miss" del={[2]} hot={[4]} />
+  <p class="muted small after-code">An illustration of the pattern, not the benchmark file.</p>
   <p>
-    <span class="illustrative">Illustrative, not the benchmark file.</span>{' '}
     The analyzer asks whether the gate's name is in the operation's call set. It is, so the file is reported clean. Being in a call
     set is not the same as running before the action, and no threshold fixes that. It is the one error in the direction that
     ships an unguarded operation.

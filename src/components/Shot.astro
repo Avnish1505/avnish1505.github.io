@@ -8,12 +8,13 @@ interface Props {
   alt: string;
   /** Load at once: for a picture near the top of its page. */
   eager?: boolean;
+  /** How wide it is shown. The default is the text column of a case study. */
   sizes?: string;
 }
-const { src, alt, eager = false, sizes = '(min-width: 72rem) 660px, (min-width: 60rem) 56vw, 92vw' } = Astro.props;
+const { src, alt, eager = false, sizes = '(min-width: 56rem) 832px, 92vw' } = Astro.props;
 ---
 <figure class="shot">
-  <Image src={src} alt={alt} widths={[480, 760, 1100, 1600]} sizes={sizes} format="webp" quality={82} loading={eager ? 'eager' : 'lazy'} />
+  <Image src={src} alt={alt} widths={[480, 760, 1100, 1664, 2200].filter((w) => w <= src.width)} sizes={sizes} format="webp" quality={82} loading={eager ? 'eager' : 'lazy'} />
   <figcaption><slot /></figcaption>
 </figure>
 

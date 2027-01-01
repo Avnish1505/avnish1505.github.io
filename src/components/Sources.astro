@@ -8,7 +8,7 @@ interface Props {
 const items = [...new Set(Astro.props.ids)].map((id) => ({ id, ...claims[id] }));
 ---
 <section class="sources" id="sources" aria-labelledby="sources-heading">
-  <h2 id="sources-heading">Where each number comes from</h2>
+  <h2 id="sources-heading">Sources for the numbers</h2>
   <p class="muted small">
     Links point to a fixed commit, so they keep showing the same evidence after the project moves on.
     A check in this site's CI downloads each file and fails the build if a number no longer matches.
@@ -37,8 +37,8 @@ const items = [...new Set(Astro.props.ids)].map((id) => ({ id, ...claims[id] }))
     padding-top: 2rem;
     border-top: 1px solid var(--line-strong);
   }
-  h2 {
-    margin-bottom: 0.6rem;
+  .sources h2#sources-heading {
+    margin: 0 0 0.6rem;
   }
   .sources > p {
     margin-bottom: 1.25rem;

@@ -1,0 +1,135 @@
+---
+// Two doors into the work, each with a small drawing of what is behind it. Both drawings are made from
+// the same data as the pages they open: a real system map, and real test predictions.
+import { readFileSync } from 'node:fs';
+import { system } from '../data/architecture';
+import { NH, NW, W, diagram, look } from '../data/diagram';
+import { logit, thresholdView, type Scores } from '../scripts/threshold-view';
+
+const s = system('aegisops');
+const { H, box, route } = diagram(s);
+
+const d: Scores = JSON.parse(readFileSync('public/data/isic2018-scores.json', 'utf8'));
+const { shapes } = thresholdView(d).draw('v2', logit(d.models.v2.threshold), true);
+const bars = shapes.filter((x) => x.tag !== 'text');
+const cut = Number(shapes.find((x) => x.attrs.class === 'cut')!.attrs.x1);
+---
+<div class="inside">
+  <a href="/architecture/">
+    <svg class="map" viewBox={`-2 -2 ${W + 4} ${H + 4}`} aria-hidden="true">
+      <defs><marker id="inside-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path class="tip" d="M0.5 0.8 7 4 0.5 7.2"></path></marker></defs>
+      {s.edges.map((e) => <path class="edge" d={route(e)} marker-end="url(#inside-tip)" />)}
+      {s.nodes.map((n) => {
+        const b = box(n);
+        return <><rect class:list={['node', look(n)]} x={b.x} y={b.y} width={NW} height={NH} rx="10" /><text x={b.cx} y={b.cy + 8} text-anchor="middle">{n.name}</text></>;
+      })}
+    </svg>
+    <h3>Architecture explorer</h3>
+    <p>Six systems as diagrams you can click. Every part says what it does, why it is built that way and where it fails, and opens the line of code.</p>
+  </a>
+  <a href="/playground/">
+    <svg class="chart" viewBox={`-2 -2 ${W + 4} ${H + 4}`} aria-hidden="true">
+      {bars.map(({ tag: Tag, attrs }) => <Tag {...attrs} />)}
+      <text x={cut - 16} y="30" text-anchor="end">let through</text>
+      <text x={cut + 16} y="30">flagged</text>
+    </svg>
+    <h3>Machine learning playground</h3>
+    <p>Run one of my models in your browser, move a decision threshold on 1,511 real predictions, or try to fool my code checkers.</p>
+  </a>
+</div>
+
+<style>
+  .inside {
+    display: grid;
+    gap: 1.25rem;
+  }
+  a {
+    container-type: inline-size;
+    display: block;
+    padding: 1.6rem;
+    text-decoration: none;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    transition: border-color 120ms;
+  }
+  a:hover {
+    color: inherit;
+    border-color: var(--accent);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-bottom: 1.6rem;
+  }
+  text {
+    font: 500 21.5px var(--sans);
+    fill: var(--text);
+  }
+  /* On a phone the names would be too small to read, and the two halves of the chart need bigger ones. */
+  @container (max-width: 26rem) {
+    .map text {
+      display: none;
+    }
+    .chart text {
+      font-size: 38px;
+    }
+  }
+  .edge {
+    fill: none;
+    stroke: var(--text-faint);
+    stroke-width: 2;
+  }
+  .tip {
+    fill: none;
+    stroke: var(--text-faint);
+    stroke-width: 1.4;
+  }
+  .node {
+    fill: var(--bg-raised);
+    stroke: var(--line-strong);
+    stroke-width: 2;
+  }
+  .node.model {
+    fill: var(--accent-bg);
+    stroke: var(--accent);
+  }
+  .node.person {
+    stroke: var(--text);
+  }
+  .node.data {
+    stroke: var(--text-faint);
+    stroke-dasharray: 7 6;
+  }
+  .axis {
+    stroke: var(--line-strong);
+    stroke-width: 2;
+  }
+  .cut {
+    stroke: var(--text);
+    stroke-width: 3;
+  }
+  .ok {
+    fill: var(--text-faint);
+    opacity: 0.55;
+  }
+  .hit {
+    fill: var(--accent);
+  }
+  .wrong {
+    fill: var(--bad);
+  }
+  h3 {
+    margin-bottom: 0.5rem;
+  }
+  p {
+    margin: 0;
+    color: var(--text-dim);
+  }
+  @media (min-width: 48rem) {
+    .inside {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

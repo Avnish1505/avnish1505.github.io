@@ -6,10 +6,10 @@ interface Props {
   lang?: string;
   /** A short label above the code, e.g. a filename. */
   label?: string;
-  /** Lines to mark as added (mint) or removed (rose), 1-based. */
+  /** Lines to mark as added or removed, 1-based. */
   add?: number[];
   del?: number[];
-  /** Lines to mark as the one that matters (yellow). */
+  /** Lines to mark as the one that matters. */
   hot?: number[];
 }
 

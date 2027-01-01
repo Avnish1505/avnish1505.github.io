@@ -1,4 +1,4 @@
-"""Generate the Open Graph cards (1200x630) that show up in link previews, and the touch icon.
+"""Generate the Open Graph cards (1200x630) that show up in link previews, and the icons.
 
 Run after changing the headline, a page title, or a number shown here:
     npm ci && pip install pillow fonttools brotli
@@ -36,7 +36,7 @@ CARDS = {
     "integrity-analyzer": ("Integrity Analyzer", "Finds safety checks that AI-written code defines and never calls.", "The tests pass", "The check never runs", ""),
     "try": ("Try to fool my code checkers", "Two detectors I wrote, running on your code in your browser.", "“It’s done”", "Not all of it", ""),
     "architecture": ("Architecture explorer", "Six systems you can click through, down to the line of code.", "", "What it does, why, and where it fails", ""),
-    "playground": ("Machine learning playground", "Run a model I trained in your browser, and see what a data leak is worth.", "", "Real models, real predictions", ""),
+    "playground": ("Machine learning playground", "Run one of my models in your browser, and see what a data leak is worth.", "", "Real models, real predictions", ""),
     "logs": ("Build logs", "What broke, how I found it and what I'd do differently.", "", "Every one links to the evidence", ""),
 }
 
@@ -64,9 +64,17 @@ def wrap(d, text, f, width):
     return [*lines, line]
 
 
+def balanced(d, text, f, width):
+    """The narrowest wrap with the same number of lines, so no word is left alone on the last one."""
+    count = len(wrap(d, text, f, width))
+    while len(wrap(d, text, f, width - 10)) == count and all(d.textlength(x, font=f) <= width - 10 for x in wrap(d, text, f, width - 10)):
+        width -= 10
+    return wrap(d, text, f, width)
+
+
 def block(d, xy, text, f, fill, width, leading):
     x, y = xy
-    for line in wrap(d, text, f, width):
+    for line in balanced(d, text, f, width):
         d.text((x, y), line, font=f, fill=fill)
         y += leading
     return y
@@ -139,4 +147,6 @@ if __name__ == "__main__":
     for key, parts in CARDS.items():
         card(*parts).save(OUT / f"{key}.png", optimize=True)
     icon().save(ROOT / "public" / "apple-touch-icon.png", optimize=True)
-    print(f"wrote {len(CARDS) + 1} cards and the touch icon")
+    # Browsers ask for this one when a PDF is opened on its own.
+    icon(192).save(ROOT / "public" / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+    print(f"wrote {len(CARDS) + 1} cards and the icons")

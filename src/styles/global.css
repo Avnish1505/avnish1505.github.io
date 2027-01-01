@@ -187,6 +187,14 @@ p {
   max-width: var(--measure);
 }
 
+/* No single words alone on a last line, where the browser can help it. */
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
 strong {
   font-weight: 600;
 }

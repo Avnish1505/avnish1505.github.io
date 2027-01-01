@@ -426,13 +426,13 @@ export const systems: System[] = [
         path: 'data/load_movielens.py', find: 'def build_interactions(',
       },
       {
-        id: 'pit', name: 'Features as of then', kind: 'code', at: [1, 0],
+        id: 'pit', name: 'Point-in-time features', kind: 'code', at: [1, 0],
         does: 'Builds every feature from events before the moment being predicted: average rating, activity, taste so far.',
         why: 'In the first version every average included the very event being predicted, so the model saw the answer.',
         path: 'feature_store/point_in_time.py', find: 'def compute_user_pit_features(',
       },
       {
-        id: 'split', name: 'Hold out the last', kind: 'code', at: [0, 1],
+        id: 'split', name: 'Last rating held out', kind: 'code', at: [0, 1],
         does: "Each user's most recent first-time positive is kept back for testing.",
         path: 'recommendation_service/train.py', find: 'def make_split(',
       },
@@ -448,7 +448,7 @@ export const systems: System[] = [
         path: 'recommendation_service/model.py', find: 'def in_batch_softmax_loss(',
       },
       {
-        id: 'eval', name: 'Evaluation as of then', kind: 'code', at: [2, 1],
+        id: 'eval', name: 'Point-in-time evaluation', kind: 'code', at: [2, 1],
         does: 'Ranks the whole catalogue for each user with features frozen at their cutoff, beside popularity and nearest neighbours.',
         why: 'Freezing the features here is what exposed the leak: the same model dropped from 0.1844 to 0.1384.',
         path: 'recommendation_service/train.py', find: 'def evaluate_point_in_time(',

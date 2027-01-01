@@ -54,13 +54,24 @@ export const notes = {
 const gh = (repo: string) => `https://github.com/Avnish1505/${repo}`;
 export const liveApp = 'https://startup-success-predictor-d5u63hesntzh5ayhsm64ds.streamlit.app/';
 
+/** The case studies, in reading order. Each one ends with a link to the next. */
+export const caseStudies: { href: string; name: string; line: string }[] = [
+  { href: '/work/cancer-fusion/', name: 'Cancer Fusion AI', line: 'A skin-lesion classifier that failed on outside images, and the rebuild.' },
+  { href: '/work/aegisops/', name: 'AegisOps', line: 'Flood response planning where checks can stop a plan and two people have to agree.' },
+  { href: '/work/omitbench/', name: 'OmitBench', line: 'A benchmark for what coding agents leave out without saying so.' },
+  { href: '/work/startup-success-predictor/', name: 'Startup Success Predictor', line: 'A live model, without the columns that gave the answer away.' },
+  { href: '/work/neural-forge/', name: 'NeuralForge', line: 'A visual editor for image-generation pipelines that only repeats what changed.' },
+  { href: '/work/cinemind/', name: 'CineMind', line: 'A film recommender that beat a perfect oracle, which can\'t happen.' },
+  { href: '/work/integrity-analyzer/', name: 'Integrity Analyzer', line: 'Finds safety checks that AI-written code defines and never calls.' },
+];
+
 /** Below the featured projects: one line each, and the correction where there was one. */
 export const more: { name: string; href: string; line: string; was?: ClaimId; now?: ClaimId; unit?: string; links: { label: string; href: string }[] }[] = [
   {
     name: 'CineMind', href: '/work/cinemind/',
     line: 'A two-tower film recommender in PyTorch. Its best score beat an oracle that knew every user’s taste, which is impossible. The features had seen the answer.',
     was: 'cm.retracted', now: 'cm.asof', unit: 'Recall@10, synthetic data',
-    links: [{ label: 'Code', href: gh('cinemind-ai') }],
+    links: [{ label: 'Case study', href: '/work/cinemind/' }, { label: 'Code', href: gh('cinemind-ai') }],
   },
   {
     name: 'Plant Disease Detector', href: gh('plant-disease-detector'),
@@ -71,12 +82,12 @@ export const more: { name: string; href: string; line: string; was?: ClaimId; no
   {
     name: 'Integrity Analyzer', href: '/work/integrity-analyzer/',
     line: 'The tool at the top of this page. It finds safety checks that AI-written code defines and never calls.',
-    links: [{ label: 'Preprint', href: papers.iia.pdf }, { label: 'Code', href: papers.iia.code }],
+    links: [{ label: 'Case study', href: '/work/integrity-analyzer/' }, { label: 'Preprint', href: papers.iia.pdf }, { label: 'Code', href: papers.iia.code }],
   },
   {
     name: 'AgentGrade', href: '/logs/the-guardrail-that-never-ran/',
     line: 'A Salesforce Agentforce agent for returns, with a Python harness that tests it from outside. The harness found that its main guardrail never runs.',
-    links: [{ label: 'Code', href: gh('agentgrade') }],
+    links: [{ label: 'What the harness found', href: '/logs/the-guardrail-that-never-ran/' }, { label: 'Code', href: gh('agentgrade') }],
   },
 ];
 

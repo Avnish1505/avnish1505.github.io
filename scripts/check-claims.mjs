@@ -43,7 +43,7 @@ for (const [id, c] of Object.entries(claims)) {
       const lines = (await getText(raw(s.repo, s.sha, s.path))).split('\n');
       const text = lines[s.line - 1] ?? '';
       const nums = (c.value.match(/[−+-]?\d[\d,.]*\d|\d/g) ?? []).map((n) => n.replace(/^[+−-]/, ''));
-      const missing = nums.filter((n) => !s.match.includes(n));
+      const missing = nums.filter((n) => !s.match.includes(n) && !s.match.includes(n.replaceAll(',', '_')));
       if (missing.length) {
         failures.push(`${id}: value "${c.value}" has ${missing.join(', ')} which is not in the match text "${s.match}"`);
       }

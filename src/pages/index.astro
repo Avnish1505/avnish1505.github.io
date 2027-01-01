@@ -7,6 +7,7 @@ import ContactLinks from '../components/ContactLinks.astro';
 import Correction from '../components/Correction.astro';
 import ConsoleClip from '../components/ConsoleClip.astro';
 import FalseAlarms from '../components/FalseAlarms.astro';
+import LookInside from '../components/LookInside.astro';
 import Shot from '../components/Shot.astro';
 import SplitChart from '../components/SplitChart.astro';
 import SpotTheBug from '../components/SpotTheBug.astro';
@@ -19,6 +20,8 @@ import { building, expertise, liveApp, more, papers, post } from '../data/conten
 const origin = Astro.site ?? new URL('http://localhost:4321');
 const avatar = await getImage({ src: photo, width: 480, format: 'jpg' });
 const logs = (await getCollection('logs')).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
+// The pictures fill the wider half of a project row.
+const half = '(min-width: 72rem) 636px, (min-width: 62rem) 54vw, 92vw';
 const day = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 const jsonLd = {
@@ -55,6 +58,7 @@ const jsonLd = {
         <a class="btn" href="#contact">Contact me</a>
       </p>
       <ContactLinks resume={false} />
+      <p class="open">Open to AI/ML internships and entry-level roles, remote or relocating.</p>
     </div>
     <SpotTheBug />
   </section>
@@ -140,7 +144,7 @@ const jsonLd = {
           AUC on companies newer than any it trained on. The higher score used funding totals recorded after the outcome was known, so
           the app runs on the lower one.
         </Correction>
-        <p class="tech">Applied machine learning. scikit-learn, SHAP, TF-IDF retrieval, FastAPI, Streamlit</p>
+        <p class="tech">Applied machine learning. scikit-learn, SHAP, <span class="whole">TF-IDF</span> retrieval, FastAPI, Streamlit</p>
         <ul class="links">
           <li><a href="/work/startup-success-predictor/">Case study<span class="sr-only">: Startup Success Predictor</span></a></li>
           <li><a href="/playground/#startup">Run the model here</a></li>
@@ -148,7 +152,7 @@ const jsonLd = {
           <li><a href="https://github.com/Avnish1505/startup-success-predictor">Code<span class="sr-only">: Startup Success Predictor</span></a></li>
         </ul>
       </div>
-      <Shot src={startupShot} alt="The app's result for one startup: a calibrated probability of 63.8 percent with its confidence interval, marked as insufficient confidence, above a bar chart of what pushed it up or down.">
+      <Shot src={startupShot} sizes={half} alt="The app's result for one startup: a calibrated probability of 63.8 percent with its confidence interval, marked as insufficient confidence, above a bar chart of what pushed it up or down.">
         The real app. At 63.8% it is under the confidence the user asked for, so it declines to call it.
       </Shot>
     </article>
@@ -167,7 +171,7 @@ const jsonLd = {
           <li><a href="https://github.com/Avnish1505/neural-forge">Code<span class="sr-only">: NeuralForge</span></a></li>
         </ul>
       </div>
-      <Shot src={forgeShot} alt="The NeuralForge editor after a second run of a three-node pipeline. The first node is marked cached and the other two are marked success, with the output image in the preview panel.">
+      <Shot src={forgeShot} sizes={half} alt="The NeuralForge editor after a second run of a three-node pipeline. The first node is marked cached and the other two are marked success, with the output image in the preview panel.">
         A second run after changing only the upscaler. The first node is marked "cached" and wasn't repeated.
       </Shot>
     </article>
@@ -178,7 +182,10 @@ const jsonLd = {
         {more.map((p) => (
           <li>
             <p class="m-name"><a href={p.href}>{p.name}</a></p>
-            <p class="m-line">{p.line} {p.links.map((l) => <a class="m-link" href={l.href}>{l.label}<span class="sr-only">: {p.name}</span></a>)}</p>
+            <div class="m-line">
+              <p>{p.line}</p>
+              <ul class="links">{p.links.map((l) => <li><a href={l.href}>{l.label}<span class="sr-only">: {p.name}</span></a></li>)}</ul>
+            </div>
             {p.was && p.now && (
               <p class="m-fix">
                 <span><span class="sr-only">First result </span><del><Claim id={p.was} /></del> <span class="sr-only">what held up </span><Claim id={p.now} /></span>
@@ -196,16 +203,7 @@ const jsonLd = {
       <h2 id="inside-heading">Look inside</h2>
       <p>Two pages for anyone who would rather check than read.</p>
     </div>
-    <div class="inside">
-      <a href="/architecture/">
-        <h3>Architecture explorer</h3>
-        <p>Six systems as diagrams you can click. Every part says what it does, why it is built that way and where it fails, and opens the line of code.</p>
-      </a>
-      <a href="/playground/">
-        <h3>Machine learning playground</h3>
-        <p>Run a model I trained in your browser, move the decision threshold on 1,511 real predictions, or try to fool my code checkers.</p>
-      </a>
-    </div>
+    <LookInside />
   </section>
 
   <section id="expertise" class="band" aria-labelledby="expertise-heading">
@@ -382,6 +380,11 @@ const jsonLd = {
     margin: 1.9rem 0 1.1rem;
     max-width: none;
   }
+  .open {
+    margin: 0.7rem 0 0;
+    font-size: 0.97rem;
+    color: var(--text-dim);
+  }
 
   .project {
     display: grid;
@@ -424,6 +427,9 @@ const jsonLd = {
   .point {
     color: var(--text-dim);
   }
+  .whole {
+    white-space: nowrap;
+  }
   .tech {
     font-size: 0.95rem;
     color: var(--text-dim);
@@ -455,12 +461,16 @@ const jsonLd = {
     font-weight: 600;
     letter-spacing: -0.01em;
   }
-  .m-line {
+  .m-line p {
     color: var(--text-dim);
   }
-  .m-link {
-    margin-left: 0.5rem;
-    color: var(--text);
+  .more .links {
+    margin-top: 0.5rem;
+  }
+  .more .links li {
+    display: block;
+    padding: 0;
+    border: 0;
   }
   .m-fix {
     font-weight: 600;
@@ -485,36 +495,6 @@ const jsonLd = {
   @media (min-width: 62rem) {
     .more li {
       grid-template-columns: minmax(0, 2.6fr) minmax(0, 6.4fr) minmax(0, 3fr);
-    }
-  }
-
-  .inside {
-    display: grid;
-    gap: 1.25rem;
-  }
-  .inside a {
-    display: block;
-    padding: 1.5rem;
-    text-decoration: none;
-    background: var(--bg-raised);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    transition: border-color 120ms;
-  }
-  .inside a:hover {
-    color: inherit;
-    border-color: var(--accent);
-  }
-  .inside h3 {
-    margin-bottom: 0.5rem;
-  }
-  .inside p {
-    margin: 0;
-    color: var(--text-dim);
-  }
-  @media (min-width: 48rem) {
-    .inside {
-      grid-template-columns: 1fr 1fr;
     }
   }
 

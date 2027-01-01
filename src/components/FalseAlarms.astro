@@ -19,12 +19,12 @@ const rows: { name: string; ratio: ClaimId; spec: ClaimId; sens: ClaimId }[] = [
     return (
       <div class="row">
         <p class="who"><b>{r.name}</b> <span class="faint small">sensitivity <Claim id={r.sens} />, specificity <Claim id={r.spec} /></span></p>
+        <p class="ratio"><Claim id={r.ratio} /> <span class="per">benign per cancer</span></p>
         <div class="dots" role="img" aria-label={`${r.name}: about ${per10} benign lesions flagged for every 10 cancers caught`}>
           {Array.from({ length: 10 }, () => <span class="d tp" />)}
           <span class="gap" />
           {Array.from({ length: per10 }, () => <span class="d fp" />)}
         </div>
-        <p class="ratio"><Claim id={r.ratio} /> <span class="per">benign per cancer</span></p>
       </div>
     );
   })}
@@ -35,72 +35,72 @@ const rows: { name: string; ratio: ClaimId; spec: ClaimId; sens: ClaimId }[] = [
 </figure>
 
 <style>
+  .fa {
+    container-type: inline-size;
+  }
   .legend {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 16px;
     color: var(--text-dim);
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.9rem;
   }
   .legend i {
     display: inline-block;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
+    width: 13px;
+    height: 13px;
     margin-right: 6px;
     vertical-align: -1px;
   }
   .row {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 2px 16px;
-    align-items: center;
-    padding: 10px 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 16px;
+    padding: 12px 0 16px;
     border-top: 1px solid var(--line);
   }
   .who {
-    grid-column: 1 / -1;
     margin: 0;
     font-size: 0.95rem;
   }
+  /* Sized from the card, so the longest row always fits on one line. */
   .dots {
+    --dot: clamp(6px, 2.6cqw, 14px);
+    flex: 1 0 100%;
     display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
+    gap: clamp(2px, 0.9cqw, 5px);
     align-items: center;
+  }
+  .d {
+    flex: none;
+    width: var(--dot);
+    height: var(--dot);
   }
   .d,
   .legend i {
-    width: 13px;
-    height: 13px;
     border-radius: 50%;
   }
-  .d.tp,
-  .legend i.tp {
+  .tp {
     background: var(--accent);
   }
-  .d.fp,
-  .legend i.fp {
-    background: transparent;
+  .fp {
     border: 2px solid var(--bad);
   }
   .gap {
-    width: 10px;
+    width: clamp(6px, 2.4cqw, 14px);
   }
   .ratio {
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
+    line-height: 1.2;
     white-space: nowrap;
   }
   .ratio .per {
     font-size: 0.88rem;
     font-weight: 400;
     color: var(--text-dim);
-  }
-  @media (max-width: 34rem) {
-    .row {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

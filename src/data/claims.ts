@@ -169,7 +169,7 @@ export const claims = {
     label: 'AegisOps tests passing, 3 skipped (pytest, run at this commit on 1 Oct 2026)',
     source: { kind: 'file', repo: 'aegisops-ai', sha: commits.aegisopsSolver, path: 'tests', tree: true },
   },
-  'ae.unmetPenalty': { value: '10_000', label: 'penalty in minutes per unit of unmet demand', source: AES('aegisops/planning/objective.py', 20, 'UNMET_PENALTY_MINUTES = 10_000.0') },
+  'ae.unmetPenalty': { value: '10,000', label: 'penalty in minutes per unit of unmet demand', source: AES('aegisops/planning/objective.py', 20, 'UNMET_PENALTY_MINUTES = 10_000.0') },
 
   // ── AgentGrade ───────────────────────────────────────────────────────────
   'ag.sessions': { value: '93', label: 'test sessions run against the agent (23 in Phase 3, 70 in Phase 5)', source: AG(40, 'across 93 total test sessions') },
