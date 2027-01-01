@@ -12,6 +12,7 @@
     "check:model": "node scripts/check-model.mjs",
     "check:links": "node scripts/check-links.mjs",
     "pin:architecture": "node scripts/pin-architecture.mjs",
+    "icons": "node scripts/icons.mjs",
     "build:ci": "npm run check:claims && npm run check:architecture && npm run check:model && astro build"
   },
   "dependencies": {
